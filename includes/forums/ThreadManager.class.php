@@ -166,7 +166,7 @@
 		public function updatePostCount() {
 			global $mysql;
 
-			$count = $mysql->query("SELECT COUNT(postID) FROM posts WHERE threadID = {$this->threadID}")->fetchColumn();
+			$count = $mysql->query("SELECT COUNT(postID) FROM posts WHERE threadID = {$this->threadID} FOR UPDATE")->fetchColumn();
 			$mysql->query("UPDATE threads SET postCount = {$count} WHERE threadID = {$this->threadID} LIMIT 1");
 		}
 
@@ -297,15 +297,16 @@
 				$postID = (int)$post->getPostID();
 				$threadID = (int)$this->threadID;
 				$forumID = (int)$this->thread->forumID;
-				if (!Forum::lockThreadForWrite($threadID) || $mysql->query("SELECT threadID FROM threads WHERE threadID = {$threadID} AND forumID = {$forumID} FOR UPDATE")->fetchColumn() === false || $mysql->query("SELECT postID FROM posts WHERE postID = {$postID} AND threadID = {$threadID} FOR UPDATE")->fetchColumn() === false) {
+				$lockedThread = Forum::lockThreadForWrite($threadID) ? $mysql->query("SELECT lastPostID FROM threads WHERE threadID = {$threadID} AND forumID = {$forumID} FOR UPDATE")->fetch(PDO::FETCH_ASSOC) : false;
+				if ($lockedThread === false || $mysql->query("SELECT postID FROM posts WHERE postID = {$postID} AND threadID = {$threadID} FOR UPDATE")->fetchColumn() === false) {
 					if ($ownTransaction) $mysql->rollBack();
 					return false;
 				}
 				foreach (['forums_postFFGFlips', 'forums_postPollVotes', 'forumNotifications'] as $table)
 					$mysql->query("DELETE FROM `$table` WHERE postID = {$postID}");
 				$post->delete();
-				if ($postID == $this->getLastPost('postID')) {
-					$newLPID = $mysql->query("SELECT postID FROM posts WHERE threadID = {$threadID} ORDER BY datePosted DESC LIMIT 1")->fetchColumn();
+				if ($postID === (int)$lockedThread['lastPostID']) {
+					$newLPID = $mysql->query("SELECT postID FROM posts WHERE threadID = {$threadID} ORDER BY datePosted DESC, postID DESC LIMIT 1 FOR UPDATE")->fetchColumn();
 					$mysql->query("UPDATE threads SET lastPostID = {$newLPID} WHERE threadID = {$threadID}");
 				}
 				$this->updatePostCount();
