@@ -1,8 +1,10 @@
 <?
 	addPackage('forum');
-	$postID = intval($_POST['postID']);
+	$postID = intval($_POST['postID'] ?? 0);
 	$post = new Post($postID);
+	if (!$post->getPostID() || !$post->getThreadID()) { echo 0; exit; }
 	$threadManager = new ThreadManager($post->getThreadID());
+	if (!$threadManager->thread) { echo 0; exit; }
 	$deleteType = ($threadManager->getFirstPostID() == $postID)?'thread':'post';
 
 	if (isset($_POST['delete'])) {
