@@ -1,5 +1,15 @@
 <?php
 	addPackage('forum');
+	function saveForumPost($threadManager, $post, $majorEdit = false) {
+		try { return $threadManager->saveThread($post, $majorEdit); }
+		catch (ForumWriteConflict $error) {
+			http_response_code(409);
+			echo '<h1>Post not saved</h1><p>The forum or thread is no longer available. Copy your post below before leaving this page.</p>';
+			echo '<p>Title: '.htmlspecialchars($_POST['title'] ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</p>';
+			echo '<textarea rows="20" cols="80">'.htmlspecialchars($_POST['message'] ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</textarea>';
+			exit;
+		}
+	}
 
 	if (isset($_POST['advanced'])) {
 		$_SESSION['postAs'] = $_POST['postAs'];
@@ -162,7 +172,7 @@
 				header('Location: /forums/newThread/'.$forumID.'/?errors=1');
 				exit;
 			} else {
-				$postID = $threadManager->saveThread($post);
+				$postID = saveForumPost($threadManager, $post);
 			}
 		} elseif ($_POST['threadID']) {
 			$threadID = intval($_POST['threadID']);
@@ -180,7 +190,7 @@
 				header('Location: /forums/post/'.$threadID.'/?errors=1' );
 				exit;
 			} else {
-				$postID = $threadManager->saveThread($post);
+				$postID = saveForumPost($threadManager, $post);
 			}
 		} elseif ($_POST['edit']) {
 			$threadManager = new ThreadManager($post->getThreadID());
@@ -249,7 +259,7 @@
 
 				}
 
-				$threadManager->saveThread($post,!$minorChange);
+				saveForumPost($threadManager, $post,!$minorChange);
 
 				if (isset($_POST['nVisibility'])) {
 					foreach ($_POST['nVisibility'] as $rollID => $nVisibility) {

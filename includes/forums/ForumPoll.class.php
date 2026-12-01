@@ -119,12 +119,19 @@
 		public function addVotes($votes) {
 			global $mysql, $currentUser;
 
+			$mysql->beginTransaction();
+			try {
+			if (!Forum::lockThreadForWrite($this->threadID)) { $mysql->rollBack(); return; }
 			if ($this->getAllowRevoting()) $this->clearVotesCast();
 			$addVote = $mysql->prepare("INSERT INTO forums_pollVotes SET userID = {$currentUser->userID}, pollOptionID = :vote, votedOn = NOW()");
 			foreach ($votes as $vote) {
+				$optionID = (int)$vote;
+				if ($mysql->query("SELECT pollOptionID FROM forums_pollOptions WHERE pollOptionID = {$optionID} AND threadID = {$this->threadID} FOR UPDATE")->fetchColumn() === false) continue;
 				$addVote->bindParam(':vote', $vote);
 				$addVote->execute();
 			}
+			$mysql->commit();
+			} catch (Throwable $error) { if ($mysql->inTransaction()) $mysql->rollBack(); throw $error; }
 		}
 
 		public function getVotesCast() {

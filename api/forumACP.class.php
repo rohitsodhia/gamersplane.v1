@@ -423,11 +423,18 @@ class forumACP
 			['noPermissions']]);
 		}
 
+		$mysql->beginTransaction();
+		try {
+		if ($mysql->query("SELECT forumID FROM forums WHERE forumID = {$forumID} FOR UPDATE")->fetchColumn() === false) {
+			$mysql->rollBack(); displayJSON(['failed' => true, 'errors' => ['noPermissions']]);
+		}
 		if ($type == 'general' && $forum->isGameForum()) {
 			$create = $mysql->query("INSERT INTO forums_permissions_general SET forumID = {$forumID}");
 		} elseif ($type == 'group' || $type == 'user') {
 			$create = $mysql->query("INSERT INTO forums_permissions_{$type}s SET forumID = {$forumID}, {$type}ID = {$typeID}");
 		}
+		$mysql->commit();
+		} catch (Throwable $error) { if ($mysql->inTransaction()) $mysql->rollBack(); throw $error; }
 
 		if ($create->rowCount()) {
 			$newPermission = ['type' => $type];

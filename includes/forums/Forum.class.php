@@ -129,6 +129,18 @@
 				$this->threads[] = new Thread($thread);
 		}
 
+		// Caller must hold a transaction until its related writes are complete.
+		public static function lockThreadForWrite($threadID) {
+			global $mysql;
+			$threadID = (int)$threadID;
+			$forumID = $mysql->query("SELECT forumID FROM threads WHERE threadID = {$threadID}")->fetchColumn();
+			if ($forumID === false) return false;
+			$forumID = (int)$forumID;
+			if ($mysql->query("SELECT forumID FROM forums WHERE forumID = {$forumID} FOR UPDATE")->fetchColumn() === false) return false;
+			$actual = $mysql->query("SELECT forumID FROM threads WHERE threadID = {$threadID} FOR UPDATE")->fetchColumn();
+			return $actual !== false && (int)$actual === $forumID;
+		}
+
 		public function deleteForum() {
 			global $mysql;
 
@@ -160,7 +172,7 @@
 					$result = [];
 					foreach (array_chunk($ids, 500) as $chunk) {
 						$values = implode(',', array_map('intval', $chunk));
-						$result = array_merge($result, $mysql->query("SELECT `$idColumn` FROM `$table` WHERE `$parentColumn` IN ($values)")->fetchAll(PDO::FETCH_COLUMN));
+						$result = array_merge($result, $mysql->query("SELECT `$idColumn` FROM `$table` WHERE `$parentColumn` IN ($values) FOR UPDATE")->fetchAll(PDO::FETCH_COLUMN));
 					}
 					return $result;
 				};
