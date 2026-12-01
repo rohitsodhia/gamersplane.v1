@@ -112,16 +112,20 @@ controllers.controller('forums_acp', function ($scope, $http, $sce, $filter, $ti
 			});
 		};
 		$scope.toggleForumDelete = function (forumID) {
+			$scope.forumDeleteError = false;
 			$scope.showForumDelete = $scope.showForumDelete != forumID ? forumID : null;
 		};
 		$scope.cancelForumDelete = function () {
 			$scope.showForumDelete = null;
 		};
 		$scope.confirmForumDelete = function (forum, key) {
+			$scope.forumDeleteError = false;
 			$http.post(API_HOST + '/forums/acp/deleteForum/', { 'forumID': forum.forumID }).success(function (data) {
 				if (data.success)
 					$scope.details.children.splice(key, 1);
-			});
+				else
+					$scope.forumDeleteError = true;
+			}).error(function () { $scope.forumDeleteError = true; });
 		};
 		$scope.newForum = { 'name': '' };
 		$scope.createForum = function () {

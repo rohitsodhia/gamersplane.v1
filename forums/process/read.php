@@ -1,5 +1,10 @@
 <?
 	$forumID = intval($pathOptions[2]);
+	$mysql->beginTransaction();
+	try {
+		if ($forumID !== 0 && $mysql->query("SELECT forumID FROM forums WHERE forumID = {$forumID} FOR UPDATE")->fetchColumn() === false) {
+			$mysql->rollBack(); header('Location: /forums/'); exit;
+		}
 
 	if ($forumID == 0) {
 		$lpPostID = $mysql->query('SELECT MAX(postID) FROM posts')->fetchColumn();
@@ -43,6 +48,8 @@
 	}
 
 	$mysql->query("INSERT forums_readData_forums SET userID = {$currentUser->userID}, forumID = {$forumID}, markedRead = {$lpPostID}");
+	$mysql->commit();
+	} catch (Throwable $error) { if ($mysql->inTransaction()) $mysql->rollBack(); if ($error instanceof PDOException && in_array((int)($error->errorInfo[1] ?? 0), [1205, 1213])) { http_response_code(409); echo 'The forum is busy. Please retry.'; exit; } throw $error; }
 
 	header('Location: /forums/'.($forumID?$forumID.'/':''));
 ?>
