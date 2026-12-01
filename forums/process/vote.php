@@ -2,6 +2,7 @@
 	addPackage('forum');
 	$threadID = intval($_POST['threadID']);
 	$forumID = $mysql->query("SELECT forumID FROM threads WHERE threadID = {$threadID}")->fetchColumn();
+	if ($forumID === false) { header('Location: /forums/'); exit; }
 	$permissions = $permissions = ForumPermissions::getPermissions($currentUser->userID, $forumID, 'write');
 
 	if ($permissions[$forumID]['write']) {

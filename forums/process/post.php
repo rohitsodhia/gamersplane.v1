@@ -1,14 +1,17 @@
 <?php
 	addPackage('forum');
+	function forumPostUnavailable() {
+		http_response_code(409);
+		echo '<h1>Post not saved</h1><p>The forum or thread is unavailable or busy. Copy your post below before leaving this page, then retry if it is still available.</p>';
+		echo '<p>Title: '.htmlspecialchars($_POST['title'] ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</p>';
+		echo '<textarea rows="20" cols="80">'.htmlspecialchars($_POST['message'] ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</textarea>';
+		exit;
+	}
 	function saveForumPost($threadManager, $post, $majorEdit = false, $deletePoll = false) {
 		try { return $threadManager->saveThread($post, $majorEdit, $deletePoll); }
 		catch (Throwable $error) {
 			if (!($error instanceof ForumWriteConflict) && !Forum::isLockConflict($error)) throw $error;
-			http_response_code(409);
-			echo '<h1>Post not saved</h1><p>The forum or thread is unavailable or busy. Copy your post below before leaving this page, then retry if it is still available.</p>';
-			echo '<p>Title: '.htmlspecialchars($_POST['title'] ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</p>';
-			echo '<textarea rows="20" cols="80">'.htmlspecialchars($_POST['message'] ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</textarea>';
-			exit;
+			forumPostUnavailable();
 		}
 	}
 
@@ -25,6 +28,7 @@
 		if (!empty($_POST['threadID'])) {
 			$threadID = intval($_POST['threadID']);
 			$threadManager = new ThreadManager($threadID);
+			if (!$threadManager->thread) forumPostUnavailable();
 			if (!$threadManager->getPermissions('write') || ($locked && $threadManager->getPermissions('moderate'))) { header('Location: /forums/'.$forumID.'/'); exit; }
 		}
 
@@ -32,6 +36,7 @@
 		if (!empty($_POST['edit'])) {
 			$postID = intval($_POST['edit']);
 			$post = new Post($postID);
+			if (!$post->getPostID() || !$post->getThreadID()) forumPostUnavailable();
 			$threadID = intval($post->threadID);
 			$minorChange=isset($_POST['minorChange']);
 		} else {
@@ -195,6 +200,7 @@
 			}
 		} elseif ($_POST['edit']) {
 			$threadManager = new ThreadManager($post->getThreadID());
+			if (!$threadManager->thread) forumPostUnavailable();
 			$firstPost = $threadManager->getThreadProperty('firstPostID') == $post->getPostID() ? true : false;
 
 			if (!(($post->getAuthor('userID') == $currentUser->userID && ($threadManager->getPermissions('editPost')||$threadManager->thread->getStates('publicPosting')) && !$threadManager->thread->getStates('locked')) || $threadManager->getPermissions('moderate'))) { header('Location: /forums/thread/' . $post->getThreadID() . '/'); exit; }
