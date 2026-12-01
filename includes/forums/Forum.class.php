@@ -177,6 +177,36 @@
 			return $actual !== false && (int)$actual === $forumID;
 		}
 
+		// Caller must lock the forums and threads and keep the transaction open.
+		public static function deleteThreadContents($threadIDs) {
+			global $mysql;
+			if (!$mysql->inTransaction()) throw new LogicException('Thread cleanup requires a transaction');
+			$selectIDs = function ($table, $idColumn, $parentColumn, $ids) use ($mysql) {
+				$result = [];
+				foreach (array_chunk($ids, 500) as $chunk) {
+					$values = implode(',', array_map('intval', $chunk));
+					$result = array_merge($result, $mysql->query("SELECT `$idColumn` FROM `$table` WHERE `$parentColumn` IN ($values) FOR UPDATE")->fetchAll(PDO::FETCH_COLUMN));
+				}
+				return $result;
+			};
+			$deleteIDs = function ($table, $column, $ids, $condition = '') use ($mysql) {
+				foreach (array_chunk($ids, 500) as $chunk) {
+					$values = implode(',', array_map('intval', $chunk));
+					$mysql->query("DELETE FROM `$table` WHERE `$column` IN ($values)$condition");
+				}
+			};
+			$postIDs = $selectIDs('posts', 'postID', 'threadID', $threadIDs);
+			$optionIDs = $selectIDs('forums_pollOptions', 'pollOptionID', 'threadID', $threadIDs);
+			$deleteIDs('forums_pollVotes', 'pollOptionID', $optionIDs);
+			foreach (['rolls', 'deckDraws', 'forums_postFFGFlips', 'forums_postPollVotes'] as $table)
+				$deleteIDs($table, 'postID', $postIDs);
+			foreach (['forums_polls', 'forums_pollOptions', 'forums_readData_threads', 'forumNotifications'] as $table)
+				$deleteIDs($table, 'threadID', $threadIDs);
+			$deleteIDs('forumSubs', 'ID', $threadIDs, " AND `type` = 't'");
+			$deleteIDs('posts', 'postID', $postIDs);
+			$deleteIDs('threads', 'threadID', $threadIDs);
+		}
+
 		public function deleteForum() {
 			global $mysql;
 
@@ -224,17 +254,7 @@
 					}
 				};
 				$threadIDs = $selectIDs('threads', 'threadID', 'forumID', $forumIDs);
-				$postIDs = $selectIDs('posts', 'postID', 'threadID', $threadIDs);
-				$optionIDs = $selectIDs('forums_pollOptions', 'pollOptionID', 'threadID', $threadIDs);
-
-				$deleteIDs('forums_pollVotes', 'pollOptionID', $optionIDs);
-				foreach (['rolls', 'deckDraws', 'forums_postFFGFlips', 'forums_postPollVotes'] as $table)
-					$deleteIDs($table, 'postID', $postIDs);
-				foreach (['forums_polls', 'forums_pollOptions', 'forums_readData_threads', 'forumNotifications'] as $table)
-					$deleteIDs($table, 'threadID', $threadIDs);
-				$deleteIDs('forumSubs', 'ID', $threadIDs, " AND `type` = 't'");
-				$deleteIDs('posts', 'postID', $postIDs);
-				$deleteIDs('threads', 'threadID', $threadIDs);
+				Forum::deleteThreadContents($threadIDs);
 				foreach (['forums_permissions_general', 'forums_permissions_groups', 'forums_permissions_users', 'forums_readData_forums', 'forumAdmins'] as $table)
 					$deleteIDs($table, 'forumID', $forumIDs);
 				$deleteIDs('forumSubs', 'ID', $forumIDs, " AND `type` = 'f'");

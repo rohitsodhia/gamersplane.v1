@@ -291,19 +291,52 @@
 		public function deletePost($post) {
 			global $mysql;
 
-			$post->delete();
-			if ($post->getPostID() == $this->getLastPost('postID')) {
-				$newLPID = $mysql->query("SELECT postID FROM posts WHERE threadID = {$this->threadID} ORDER BY datePosted DESC LIMIT 1")->fetchColumn();
-				$mysql->query("UPDATE threads SET lastPostID = {$newLPID} WHERE threadID = {$this->threadID}");
+			$ownTransaction = !$mysql->inTransaction();
+			if ($ownTransaction) $mysql->beginTransaction();
+			try {
+				$postID = (int)$post->getPostID();
+				$threadID = (int)$this->threadID;
+				$forumID = (int)$this->thread->forumID;
+				if (!Forum::lockThreadForWrite($threadID) || $mysql->query("SELECT threadID FROM threads WHERE threadID = {$threadID} AND forumID = {$forumID} FOR UPDATE")->fetchColumn() === false || $mysql->query("SELECT postID FROM posts WHERE postID = {$postID} AND threadID = {$threadID} FOR UPDATE")->fetchColumn() === false) {
+					if ($ownTransaction) $mysql->rollBack();
+					return false;
+				}
+				foreach (['forums_postFFGFlips', 'forums_postPollVotes', 'forumNotifications'] as $table)
+					$mysql->query("DELETE FROM `$table` WHERE postID = {$postID}");
+				$post->delete();
+				if ($postID == $this->getLastPost('postID')) {
+					$newLPID = $mysql->query("SELECT postID FROM posts WHERE threadID = {$threadID} ORDER BY datePosted DESC LIMIT 1")->fetchColumn();
+					$mysql->query("UPDATE threads SET lastPostID = {$newLPID} WHERE threadID = {$threadID}");
+				}
+				$this->updatePostCount();
+				if ($ownTransaction) $mysql->commit();
+				return true;
+			} catch (Throwable $error) {
+				if ($ownTransaction && $mysql->inTransaction()) $mysql->rollBack();
+				throw $error;
 			}
-			$this->updatePostCount();
 		}
 
 		public function deleteThread() {
 			global $mysql;
 
-			$mysql->query("DELETE FROM threads, posts, rolls, deckDraws USING threads LEFT JOIN posts ON threads.threadID = posts.threadID LEFT JOIN rolls ON posts.postID = rolls.postID LEFT JOIN deckDraws ON posts.postID = deckDraws.postID WHERE threads.threadID = {$this->threadID}");
-			$mysql->query("UPDATE forums SET threadCount = threadCount - 1 WHERE forumID = {$this->thread->forumID}");
+			$ownTransaction = !$mysql->inTransaction();
+			if ($ownTransaction) $mysql->beginTransaction();
+			try {
+				$forumID = (int)$this->thread->forumID;
+				$threadID = (int)$this->threadID;
+				if (!Forum::lockThreadForWrite($threadID) || $mysql->query("SELECT threadID FROM threads WHERE threadID = {$threadID} AND forumID = {$forumID} FOR UPDATE")->fetchColumn() === false) {
+					if ($ownTransaction) $mysql->rollBack();
+					return false;
+				}
+				Forum::deleteThreadContents([$threadID]);
+				$mysql->query("UPDATE forums SET threadCount = threadCount - 1 WHERE forumID = {$forumID}");
+				if ($ownTransaction) $mysql->commit();
+				return true;
+			} catch (Throwable $error) {
+				if ($ownTransaction && $mysql->inTransaction()) $mysql->rollBack();
+				throw $error;
+			}
 		}
 
 		public function displayBreadcrumbs($pathOptions,$post,$quoteID){
