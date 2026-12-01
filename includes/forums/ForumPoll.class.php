@@ -119,9 +119,10 @@
 		public function addVotes($votes) {
 			global $mysql, $currentUser;
 
-			$mysql->beginTransaction();
+			$ownTransaction = !$mysql->inTransaction();
+			if ($ownTransaction) $mysql->beginTransaction();
 			try {
-			if (!Forum::lockThreadForWrite($this->threadID)) { $mysql->rollBack(); return; }
+			if (!Forum::lockThreadForWrite($this->threadID)) { if ($ownTransaction) $mysql->rollBack(); return; }
 			if ($this->getAllowRevoting()) $this->clearVotesCast();
 			$addVote = $mysql->prepare("INSERT INTO forums_pollVotes SET userID = {$currentUser->userID}, pollOptionID = :vote, votedOn = NOW()");
 			foreach ($votes as $vote) {
@@ -130,8 +131,8 @@
 				$addVote->bindParam(':vote', $vote);
 				$addVote->execute();
 			}
-			$mysql->commit();
-			} catch (Throwable $error) { if ($mysql->inTransaction()) $mysql->rollBack(); throw $error; }
+			if ($ownTransaction) $mysql->commit();
+			} catch (Throwable $error) { if ($ownTransaction && $mysql->inTransaction()) $mysql->rollBack(); throw $error; }
 		}
 
 		public function getVotesCast() {

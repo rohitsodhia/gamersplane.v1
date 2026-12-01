@@ -141,6 +141,7 @@
 		if ($_POST['new']) {
 			$forumID = intval($_POST['new']);
 			$threadManager = new ThreadManager(null, $forumID);
+			if (!isset($threadManager->forumManager->forums[$forumID])) forumPostUnavailable();
 
 			if (!$threadManager->getPermissions('createThread')) { header('Location: /forums/'.$forumID); exit; }
 			$threadManager->thread->setState('sticky', isset($_POST['sticky']) && $threadManager->getPermissions('moderate') ? true : false);
