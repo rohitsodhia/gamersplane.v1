@@ -135,11 +135,24 @@
 			$ownTransaction = !$mysql->inTransaction();
 			if ($ownTransaction) $mysql->beginTransaction();
 			try {
-				$forumIDs = $mysql->query("WITH RECURSIVE forum_with_children (forumID) AS (
-					SELECT forumID FROM forums WHERE forumID = {$this->forumID}
-					UNION
-					SELECT f.forumID FROM forums f INNER JOIN forum_with_children c ON f.parentID = c.forumID
-				) SELECT forumID FROM forum_with_children")->fetchAll(PDO::FETCH_COLUMN);
+				// Lock each parent before discovering its children. Subforum creation
+				// takes the same parent lock and rechecks that it still exists.
+				$root = $mysql->query("SELECT forumID FROM forums WHERE forumID = {$this->forumID} FOR UPDATE")->fetchColumn();
+				$forumIDs = $root === false ? [] : [(int)$root];
+				$seen = array_fill_keys($forumIDs, true);
+				$frontier = $forumIDs;
+				while ($frontier) {
+					$next = [];
+					foreach (array_chunk($frontier, 500) as $chunk) {
+						$values = implode(',', array_map('intval', $chunk));
+						$children = $mysql->query("SELECT forumID FROM forums WHERE parentID IN ($values) ORDER BY forumID FOR UPDATE")->fetchAll(PDO::FETCH_COLUMN);
+						foreach ($children as $child) {
+							$child = (int)$child;
+							if (!isset($seen[$child])) { $seen[$child] = true; $forumIDs[] = $child; $next[] = $child; }
+						}
+					}
+					$frontier = $next;
+				}
 
 				// Keep each IN list bounded and delete each relation separately. A single
 				// multi-table join multiplies posts, votes, subscriptions and readers.
