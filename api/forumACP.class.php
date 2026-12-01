@@ -212,6 +212,7 @@ class forumACP
 		try { $forum->deleteForum(); }
 		catch (Throwable $error) {
 			if (Forum::isLockConflict($error)) displayJSON(['failed' => true, 'errors' => ['forumBusy']]);
+			if ($error instanceof LogicException && $error->getMessage() === 'This forum is protected from deletion') displayJSON(['failed' => true, 'errors' => ['protectedForum']]);
 			throw $error;
 		}
 		displayJSON(['success' => true]);

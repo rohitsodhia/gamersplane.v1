@@ -129,11 +129,29 @@
 				$this->threads[] = new Thread($thread);
 		}
 
-		// Caller must hold a transaction until its related writes are complete.
-		public static function lockTreeChanges() {
+		// Moves and deletions lock each affected top-level tree in ID order.
+		public static function lockTreeChanges($forumIDs) {
 			global $mysql;
 			if (!$mysql->inTransaction()) throw new LogicException('Forum tree lock requires a transaction');
-			if ($mysql->query('SELECT forumID FROM forums WHERE forumID = 0 FOR UPDATE')->fetchColumn() === false) throw new RuntimeException('Forum root is missing');
+			$anchors = [];
+			foreach ($forumIDs as $forumID) {
+				$current = (int)$forumID;
+				$visited = [];
+				while (true) {
+					if (isset($visited[$current])) throw new RuntimeException('Forum hierarchy contains a cycle');
+					$visited[$current] = true;
+					$row = $mysql->query("SELECT parentID FROM forums WHERE forumID = {$current}")->fetch(PDO::FETCH_ASSOC);
+					if ($row === false) return false;
+					$parent = $row['parentID'];
+					if ($parent === null || in_array((int)$parent, [0, 1, 2], true)) { $anchors[$current] = $current; break; }
+					$current = (int)$parent;
+				}
+			}
+			sort($anchors, SORT_NUMERIC);
+			foreach ($anchors as $anchor) {
+				if ($mysql->query("SELECT forumID FROM forums WHERE forumID = {$anchor} FOR UPDATE")->fetchColumn() === false) return false;
+			}
+			return true;
 		}
 
 		public static function isLockConflict($error) {
@@ -154,17 +172,17 @@
 		public function deleteForum() {
 			global $mysql;
 
-			$ownTransaction = !$mysql->inTransaction();
-			if ($ownTransaction) {
-				$mysql->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
-				$mysql->beginTransaction();
-			}
+			if ($mysql->inTransaction()) throw new LogicException('Forum deletion cannot run inside an existing transaction');
+			$mysql->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
+			$mysql->beginTransaction();
 			try {
-				// Moves and overlapping deletions serialize before taking tree rows.
-				Forum::lockTreeChanges();
+				// Shared anchors serialize only moves and deletions in affected trees.
+				if (!Forum::lockTreeChanges([$this->forumID])) { $mysql->commit(); return; }
 				// Lock each parent before discovering its children. Subforum creation
 				// takes the same parent lock and rechecks that it still exists.
 				$root = $mysql->query("SELECT forumID FROM forums WHERE forumID = {$this->forumID} FOR UPDATE")->fetchColumn();
+				$parent = $root === false ? null : $mysql->query("SELECT parentID FROM forums WHERE forumID = {$this->forumID}")->fetchColumn();
+				if ($root !== false && (in_array((int)$root, [0, 1, 2, 3], true) || (int)$parent === 2)) throw new LogicException('This forum is protected from deletion');
 				$forumIDs = $root === false ? [] : [(int)$root];
 				$seen = array_fill_keys($forumIDs, true);
 				$frontier = $forumIDs;
@@ -213,9 +231,9 @@
 					$deleteIDs($table, 'forumID', $forumIDs);
 				$deleteIDs('forumSubs', 'ID', $forumIDs, " AND `type` = 'f'");
 				$deleteIDs('forums', 'forumID', $forumIDs);
-				if ($ownTransaction) $mysql->commit();
+				$mysql->commit();
 			} catch (Throwable $error) {
-				if ($ownTransaction && $mysql->inTransaction()) $mysql->rollBack();
+				if ($mysql->inTransaction()) $mysql->rollBack();
 				throw $error;
 			}
 		}

@@ -11,7 +11,7 @@
 		$destinationID = intval($_POST['forumID']);
 		$mysql->beginTransaction();
 		try {
-		Forum::lockTreeChanges();
+		if (!Forum::lockTreeChanges([(int)$cForumID, $destinationID])) { $mysql->rollBack(); header('Location: /forums/'); exit; }
 		$forumIDs = array_unique([(int)$cForumID, $destinationID]); sort($forumIDs, SORT_NUMERIC);
 		$locked = $mysql->query('SELECT forumID FROM forums WHERE forumID IN ('.implode(',', $forumIDs).') ORDER BY forumID FOR UPDATE')->fetchAll(PDO::FETCH_COLUMN);
 		$actualForum = $mysql->query("SELECT forumID FROM threads WHERE threadID = {$threadID} FOR UPDATE")->fetchColumn();
