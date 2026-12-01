@@ -49,7 +49,7 @@
 
 	$mysql->query("INSERT forums_readData_forums SET userID = {$currentUser->userID}, forumID = {$forumID}, markedRead = {$lpPostID}");
 	$mysql->commit();
-	} catch (Throwable $error) { if ($mysql->inTransaction()) $mysql->rollBack(); throw $error; }
+	} catch (Throwable $error) { if ($mysql->inTransaction()) $mysql->rollBack(); if ($error instanceof PDOException && in_array((int)($error->errorInfo[1] ?? 0), [1205, 1213])) { http_response_code(409); echo 'The forum is busy. Please retry.'; exit; } throw $error; }
 
 	header('Location: /forums/'.($forumID?$forumID.'/':''));
 ?>

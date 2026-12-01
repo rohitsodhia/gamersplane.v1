@@ -28,7 +28,7 @@
 				$mysql->query("INSERT INTO forumAdmins (userID, forumID) VALUES ({$playerID}, {$forumID})");
 			}
 			$mysql->commit();
-			} catch (Throwable $error) { if ($mysql->inTransaction()) $mysql->rollBack(); throw $error; }
+			} catch (Throwable $error) { if ($mysql->inTransaction()) $mysql->rollBack(); if ($error instanceof PDOException && in_array((int)($error->errorInfo[1] ?? 0), [1205, 1213])) { if (isset($_POST['modal'])) displayJSON(['failed' => true, 'errors' => ['forumBusy']], true); http_response_code(409); echo 'The forum is busy. Please retry.'; exit; } throw $error; }
 
 			if (isset($_POST['modal'])) {
 				displayJSON(['success' => true, 'userID' => $playerID]);

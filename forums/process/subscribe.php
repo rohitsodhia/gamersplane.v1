@@ -14,7 +14,7 @@
 			else
 				$mysql->query("INSERT INTO forumSubs SET userID = {$currentUser->userID}, `type` = '{$type}', ID = {$id}");
 			$mysql->commit();
-			} catch (Throwable $error) { if ($mysql->inTransaction()) $mysql->rollBack(); throw $error; }
+			} catch (Throwable $error) { if ($mysql->inTransaction()) $mysql->rollBack(); if (Forum::isLockConflict($error)) { http_response_code(409); echo 'The forum is busy. Please retry.'; exit; } throw $error; }
 		}
 
 		if ($type == 'f')

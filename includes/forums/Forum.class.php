@@ -130,6 +130,16 @@
 		}
 
 		// Caller must hold a transaction until its related writes are complete.
+		public static function lockTreeChanges() {
+			global $mysql;
+			if (!$mysql->inTransaction()) throw new LogicException('Forum tree lock requires a transaction');
+			if ($mysql->query('SELECT forumID FROM forums WHERE forumID = 0 FOR UPDATE')->fetchColumn() === false) throw new RuntimeException('Forum root is missing');
+		}
+
+		public static function isLockConflict($error) {
+			return $error instanceof PDOException && in_array((int)($error->errorInfo[1] ?? 0), [1205, 1213], true);
+		}
+
 		public static function lockThreadForWrite($threadID) {
 			global $mysql;
 			$threadID = (int)$threadID;
@@ -145,8 +155,13 @@
 			global $mysql;
 
 			$ownTransaction = !$mysql->inTransaction();
-			if ($ownTransaction) $mysql->beginTransaction();
+			if ($ownTransaction) {
+				$mysql->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
+				$mysql->beginTransaction();
+			}
 			try {
+				// Moves and overlapping deletions serialize before taking tree rows.
+				Forum::lockTreeChanges();
 				// Lock each parent before discovering its children. Subforum creation
 				// takes the same parent lock and rechecks that it still exists.
 				$root = $mysql->query("SELECT forumID FROM forums WHERE forumID = {$this->forumID} FOR UPDATE")->fetchColumn();

@@ -16,7 +16,10 @@
 				}
 			} elseif (intval($_POST['votes']) && $poll->getOptions(intval($_POST['votes']))) $validVotes[] = $_POST['votes'];
 
-			if (sizeof($validVotes)) $poll->addVotes($validVotes);
+			if (sizeof($validVotes)) {
+				try { $poll->addVotes($validVotes); }
+				catch (Throwable $error) { if (Forum::isLockConflict($error)) { http_response_code(409); echo 'The forum is busy. Please retry.'; exit; } throw $error; }
+			}
 		}
 	}
 	

@@ -231,7 +231,7 @@
 				$result = $post->getPollResults($isPublic);
 				$mysql->commit();
 				return $result;
-				} catch (Throwable $error) { if ($mysql->inTransaction()) $mysql->rollBack(); throw $error; }
+				} catch (Throwable $error) { if ($mysql->inTransaction()) $mysql->rollBack(); if (Forum::isLockConflict($error)) displayJSON(['failed' => true, 'errors' => ['forumBusy']]); throw $error; }
 			}
 			else {
 				return null;
@@ -258,7 +258,7 @@
 
 				$mysql->commit();
 				return $flips;
-				} catch (Throwable $error) { if ($mysql->inTransaction()) $mysql->rollBack(); throw $error; }
+				} catch (Throwable $error) { if ($mysql->inTransaction()) $mysql->rollBack(); if (Forum::isLockConflict($error)) displayJSON(['failed' => true, 'errors' => ['forumBusy']]); throw $error; }
 			}
 			else {
 				return null;

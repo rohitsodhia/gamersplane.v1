@@ -2,9 +2,10 @@
 	addPackage('forum');
 	function saveForumPost($threadManager, $post, $majorEdit = false) {
 		try { return $threadManager->saveThread($post, $majorEdit); }
-		catch (ForumWriteConflict $error) {
+		catch (Throwable $error) {
+			if (!($error instanceof ForumWriteConflict) && !Forum::isLockConflict($error)) throw $error;
 			http_response_code(409);
-			echo '<h1>Post not saved</h1><p>The forum or thread is no longer available. Copy your post below before leaving this page.</p>';
+			echo '<h1>Post not saved</h1><p>The forum or thread is unavailable or busy. Copy your post below before leaving this page, then retry if it is still available.</p>';
 			echo '<p>Title: '.htmlspecialchars($_POST['title'] ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</p>';
 			echo '<textarea rows="20" cols="80">'.htmlspecialchars($_POST['message'] ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</textarea>';
 			exit;

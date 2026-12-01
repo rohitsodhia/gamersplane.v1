@@ -77,6 +77,7 @@
 						<div ng-show="showForumDelete == forum.forumID" class="deleteConfirm">
 							<p>Are you sure you want to delete <strong>{{forum.title}}</strong>? This cannot be reversed!</p>
 							<p>This will delete all threads, posts, and relating content in this forum, as well as in any subforums and the subforums themselves.</p>
+							<p class="alertBox_error" ng-show="forumDeleteError">The forum could not be deleted. Please try again.</p>
 							<div class="buttonPanel alignCenter">
 								<button type="submit" name="delete" class="fancyButton smallButton" ng-click="confirmForumDelete(forum, key)">Delete</button>
 								<button type="submit" name="cancel" class="fancyButton smallButton" ng-click="cancelForumDelete()">Cancel</button>

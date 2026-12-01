@@ -209,7 +209,11 @@ class forumACP
 			displayJSON(['failed' => true, 'errors' => ['noPermissions']]);
 		}
 
-		$forum->deleteForum();
+		try { $forum->deleteForum(); }
+		catch (Throwable $error) {
+			if (Forum::isLockConflict($error)) displayJSON(['failed' => true, 'errors' => ['forumBusy']]);
+			throw $error;
+		}
 		displayJSON(['success' => true]);
 	}
 
@@ -246,6 +250,7 @@ class forumACP
 			$mysql->commit();
 		} catch (Throwable $error) {
 			if ($mysql->inTransaction()) $mysql->rollBack();
+			if (Forum::isLockConflict($error)) displayJSON(['failed' => true, 'errors' => ['forumBusy']]);
 			throw $error;
 		}
 
@@ -434,7 +439,7 @@ class forumACP
 			$create = $mysql->query("INSERT INTO forums_permissions_{$type}s SET forumID = {$forumID}, {$type}ID = {$typeID}");
 		}
 		$mysql->commit();
-		} catch (Throwable $error) { if ($mysql->inTransaction()) $mysql->rollBack(); throw $error; }
+		} catch (Throwable $error) { if ($mysql->inTransaction()) $mysql->rollBack(); if (Forum::isLockConflict($error)) displayJSON(['failed' => true, 'errors' => ['forumBusy']]); throw $error; }
 
 		if ($create->rowCount()) {
 			$newPermission = ['type' => $type];

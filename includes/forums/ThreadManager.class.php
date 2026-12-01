@@ -274,7 +274,7 @@
 				if (!Forum::lockThreadForWrite($this->threadID)) { if ($ownTransaction) $mysql->rollBack(); return; }
 				$mysql->query("INSERT INTO forums_readData_threads SET threadID = {$this->threadID}, userID = {$currentUser->userID}, lastRead = {$postID} ON DUPLICATE KEY UPDATE lastRead = {$postID}");
 				if ($ownTransaction) $mysql->commit();
-				} catch (Throwable $error) { if ($ownTransaction && $mysql->inTransaction()) $mysql->rollBack(); throw $error; }
+				} catch (Throwable $error) { if ($ownTransaction && $mysql->inTransaction()) $mysql->rollBack(); if ($ownTransaction && Forum::isLockConflict($error)) return; throw $error; }
 			}
 		}
 
