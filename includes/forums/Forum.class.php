@@ -177,47 +177,15 @@
 			return $actual !== false && (int)$actual === $forumID;
 		}
 
-		private static $deletionTransactionConnection = null;
-
-		// Callers that need atomic writes with deletion must start here, before
-		// any transaction or external side effects. SQL errors must escape the
-		// callback. Retry the entire operation after a deadlock, not one statement.
-		public static function withDeletionTransaction(callable $operation) {
-			global $mysql;
-			if ($mysql->inTransaction()) throw new LogicException('Forum deletion transaction must start outside an existing transaction');
-			$guard = 'forum_transaction_' . bin2hex(random_bytes(8));
-			$mysql->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
-			$mysql->beginTransaction();
-			self::$deletionTransactionConnection = $mysql;
-			try {
-				$mysql->exec("SAVEPOINT {$guard}");
-				$result = $operation();
-				if (!$mysql->inTransaction()) throw new LogicException('Forum deletion transaction ended inside callback');
-				$mysql->exec("RELEASE SAVEPOINT {$guard}");
-				$mysql->commit();
-				return $result;
-			} catch (Throwable $error) {
-				if ($mysql->inTransaction()) {
-					try { $mysql->rollBack(); } catch (Throwable $rollbackError) { }
-				}
-				throw $error;
-			} finally { self::$deletionTransactionConnection = null; }
-		}
-
 		public function deleteForum() {
 			global $mysql;
 
-			$ownTransaction = !$mysql->inTransaction();
-			if ($ownTransaction && self::$deletionTransactionConnection === $mysql) throw new LogicException('Forum deletion transaction has ended');
-			if (!$ownTransaction && self::$deletionTransactionConnection !== $mysql) throw new LogicException('Use Forum::withDeletionTransaction for caller-owned writes');
-			$savepoint = 'forum_delete_' . bin2hex(random_bytes(8));
-			if ($ownTransaction) {
-				$mysql->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
-				$mysql->beginTransaction();
-			} else $mysql->exec("SAVEPOINT {$savepoint}");
+			if ($mysql->inTransaction()) throw new LogicException('Forum deletion cannot run inside an existing transaction');
+			$mysql->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
+			$mysql->beginTransaction();
 			try {
 				// Protect the selected subtree without excluding sibling operations.
-				if (!Forum::lockTreeChanges([$this->forumID])) { if ($ownTransaction) $mysql->commit(); else $mysql->exec("RELEASE SAVEPOINT {$savepoint}"); return; }
+				if (!Forum::lockTreeChanges([$this->forumID])) { $mysql->commit(); return; }
 				// Lock each parent before discovering its children. Subforum creation
 				// takes the same parent lock and rechecks that it still exists.
 				$root = $mysql->query("SELECT forumID FROM forums WHERE forumID = {$this->forumID} FOR UPDATE")->fetchColumn();
@@ -271,16 +239,9 @@
 					$deleteIDs($table, 'forumID', $forumIDs);
 				$deleteIDs('forumSubs', 'ID', $forumIDs, " AND `type` = 'f'");
 				$deleteIDs('forums', 'forumID', $forumIDs);
-				if ($ownTransaction) $mysql->commit(); else $mysql->exec("RELEASE SAVEPOINT {$savepoint}");
+				$mysql->commit();
 			} catch (Throwable $error) {
-				if ($mysql->inTransaction()) {
-					try {
-						if ($ownTransaction || ($error instanceof PDOException && (int)($error->errorInfo[1] ?? 0) === 1213)) $mysql->rollBack();
-						else { $mysql->exec("ROLLBACK TO SAVEPOINT {$savepoint}"); $mysql->exec("RELEASE SAVEPOINT {$savepoint}"); }
-					} catch (Throwable $rollbackError) {
-						if ($mysql->inTransaction()) try { $mysql->rollBack(); } catch (Throwable $ignored) { }
-					}
-				}
+				if ($mysql->inTransaction()) $mysql->rollBack();
 				throw $error;
 			}
 		}
