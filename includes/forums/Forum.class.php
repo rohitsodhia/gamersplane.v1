@@ -132,38 +132,52 @@
 		public function deleteForum() {
 			global $mysql;
 
-			$mysql->query(
-				"WITH RECURSIVE forum_with_children (forumID) AS (
-					SELECT
-						forumID
-					FROM
-						forums
-					WHERE
-						forumID = 1
+			$ownTransaction = !$mysql->inTransaction();
+			if ($ownTransaction) $mysql->beginTransaction();
+			try {
+				$forumIDs = $mysql->query("WITH RECURSIVE forum_with_children (forumID) AS (
+					SELECT forumID FROM forums WHERE forumID = {$this->forumID}
 					UNION
-					SELECT
-						f.forumID
-					FROM
-						forums f
-					INNER JOIN forum_with_children c ON f.parentID = c.forumID
-				) DELETE
-					f, c, t, p, po, popt, pv, pge, pgr, pu, rdf, rdt, r, d
-				FROM forums f
-				INNER JOIN forum_with_children c ON f.forumID = c.forumID
-				LEFT JOIN threads t ON c.forumID = t.forumID
-				LEFT JOIN posts p ON t.threadID = p.threadID
-				LEFT JOIN forums_polls po ON t.threadID = po.threadID
-				LEFT JOIN forums_pollOptions popt ON t.threadID = popt.threadID
-				LEFT JOIN forums_pollVotes pv ON popt.pollOptionID = pv.pollOptionID
-				LEFT JOIN forums_permissions_general pge ON c.forumID = pge.forumID
-				LEFT JOIN forums_permissions_groups pgr ON c.forumID = pgr.forumID
-				LEFT JOIN forums_permissions_users pu ON c.forumID = pu.forumID
-				LEFT JOIN forums_readData_forums rdf ON c.forumID = rdf.forumID
-				LEFT JOIN forums_readData_threads rdt ON t.threadID = rdt.threadID
-				LEFT JOIN rolls r ON p.postID = r.postID
-				LEFT JOIN deckDraws d ON p.postID = d.postID
-				WHERE f.forumID = {$this->forumID}"
-			);
+					SELECT f.forumID FROM forums f INNER JOIN forum_with_children c ON f.parentID = c.forumID
+				) SELECT forumID FROM forum_with_children")->fetchAll(PDO::FETCH_COLUMN);
+
+				// Keep each IN list bounded and delete each relation separately. A single
+				// multi-table join multiplies posts, votes, subscriptions and readers.
+				$selectIDs = function ($table, $idColumn, $parentColumn, $ids) use ($mysql) {
+					$result = [];
+					foreach (array_chunk($ids, 500) as $chunk) {
+						$values = implode(',', array_map('intval', $chunk));
+						$result = array_merge($result, $mysql->query("SELECT `$idColumn` FROM `$table` WHERE `$parentColumn` IN ($values)")->fetchAll(PDO::FETCH_COLUMN));
+					}
+					return $result;
+				};
+				$deleteIDs = function ($table, $column, $ids, $condition = '') use ($mysql) {
+					foreach (array_chunk($ids, 500) as $chunk) {
+						$values = implode(',', array_map('intval', $chunk));
+						$mysql->query("DELETE FROM `$table` WHERE `$column` IN ($values)$condition");
+					}
+				};
+				$threadIDs = $selectIDs('threads', 'threadID', 'forumID', $forumIDs);
+				$postIDs = $selectIDs('posts', 'postID', 'threadID', $threadIDs);
+				$optionIDs = $selectIDs('forums_pollOptions', 'pollOptionID', 'threadID', $threadIDs);
+
+				$deleteIDs('forums_pollVotes', 'pollOptionID', $optionIDs);
+				foreach (['rolls', 'deckDraws', 'forums_postFFGFlips', 'forums_postPollVotes'] as $table)
+					$deleteIDs($table, 'postID', $postIDs);
+				foreach (['forums_polls', 'forums_pollOptions', 'forums_readData_threads', 'forumNotifications'] as $table)
+					$deleteIDs($table, 'threadID', $threadIDs);
+				$deleteIDs('forumSubs', 'ID', $threadIDs, " AND `type` = 't'");
+				$deleteIDs('posts', 'postID', $postIDs);
+				$deleteIDs('threads', 'threadID', $threadIDs);
+				foreach (['forums_permissions_general', 'forums_permissions_groups', 'forums_permissions_users', 'forums_readData_forums', 'forumAdmins'] as $table)
+					$deleteIDs($table, 'forumID', $forumIDs);
+				$deleteIDs('forumSubs', 'ID', $forumIDs, " AND `type` = 'f'");
+				$deleteIDs('forums', 'forumID', $forumIDs);
+				if ($ownTransaction) $mysql->commit();
+			} catch (Throwable $error) {
+				if ($ownTransaction && $mysql->inTransaction()) $mysql->rollBack();
+				throw $error;
+			}
 		}
 	}
 ?>
