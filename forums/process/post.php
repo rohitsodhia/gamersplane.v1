@@ -1,7 +1,7 @@
 <?php
 	addPackage('forum');
-	function saveForumPost($threadManager, $post, $majorEdit = false) {
-		try { return $threadManager->saveThread($post, $majorEdit); }
+	function saveForumPost($threadManager, $post, $majorEdit = false, $deletePoll = false) {
+		try { return $threadManager->saveThread($post, $majorEdit, $deletePoll); }
 		catch (Throwable $error) {
 			if (!($error instanceof ForumWriteConflict) && !Forum::isLockConflict($error)) throw $error;
 			http_response_code(409);
@@ -251,16 +251,13 @@
 					$threadManager->thread->setAllowDraws(isset($_POST['allowDraws']) && $threadManager->getPermissions('addDraws') ? true : false);
 					$threadManager->thread->setDiscordWebhook(isset($_POST['discordWebhook']) && $threadManager->getPermissions('moderate') ? $_POST['discordWebhook'] : null);
 
-					if (isset($_POST['deletePoll'])) {
-						$threadManager->deletePoll();
-					}
 				} else {
 					$allowRolls = $postInfo['allowRolls'];
 					$allowDraws = $postInfo['allowDraws'];
 
 				}
 
-				saveForumPost($threadManager, $post,!$minorChange);
+				saveForumPost($threadManager, $post, !$minorChange, $firstPost && isset($_POST['deletePoll']));
 
 				if (isset($_POST['nVisibility'])) {
 					foreach ($_POST['nVisibility'] as $rollID => $nVisibility) {

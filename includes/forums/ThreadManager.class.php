@@ -194,7 +194,7 @@
 			return $this->thread->getVoteMax();
 		}
 
-		public function saveThread($post, $majorEdit = false) {
+		public function saveThread($post, $majorEdit = false, $deletePoll = false) {
 			global $mysql;
 
 			$ownTransaction = !$mysql->inTransaction();
@@ -247,6 +247,7 @@
 				$this->updateLastRead($postID);
 			}
 
+			if ($deletePoll) { $this->thread->poll->setThreadID($this->threadID); $this->deletePoll(); }
 			$this->thread->savePoll($this->threadID);
 
 			if($majorEdit){
