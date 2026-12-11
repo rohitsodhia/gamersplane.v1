@@ -123,8 +123,7 @@
 						$totalString .= $this->totals['triumph'].' Triumph, ';
 					if ($this->totals['despair'])
 						$totalString .= $this->totals['despair'].' Despair, ';
-					if (strlen($totalString))
-						echo '<strong>Total:</strong> '.substr($totalString, 0, -2);
+					echo '<strong>Total:</strong> ' . (strlen($totalString) ? substr($totalString, 0, -2) : 'Failed');
 					echo '</p>';
 				}
 				echo '</div>';
