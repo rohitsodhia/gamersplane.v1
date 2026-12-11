@@ -129,41 +129,141 @@
 				$this->threads[] = new Thread($thread);
 		}
 
+		// Lock ancestors before descendants. Shared ancestor locks let sibling
+		// operations proceed, while an exclusive target lock excludes deletion.
+		public static function lockTreeChanges($forumIDs) {
+			global $mysql;
+			if (!$mysql->inTransaction()) throw new LogicException('Forum tree lock requires a transaction');
+			$targets = array_fill_keys(array_map('intval', $forumIDs), true);
+			$paths = [];
+			foreach ($targets as $forumID => $_) {
+				$current = $forumID;
+				$visited = [];
+				$path = [];
+				while (true) {
+					if (isset($visited[$current])) throw new RuntimeException('Forum hierarchy contains a cycle');
+					$visited[$current] = true;
+					$row = $mysql->query("SELECT parentID FROM forums WHERE forumID = {$current}")->fetch(PDO::FETCH_ASSOC);
+					if ($row === false) return false;
+					$path[] = $current;
+					$parent = $row['parentID'];
+					if ($parent === null || in_array((int)$parent, [0, 1, 2], true)) break;
+					$current = (int)$parent;
+				}
+				$paths[] = array_reverse($path);
+			}
+			$levels = [];
+			foreach ($paths as $path) foreach ($path as $depth => $id) $levels[$id] = $depth;
+			uksort($levels, function ($a, $b) use ($levels) { return ($levels[$a] <=> $levels[$b]) ?: ($a <=> $b); });
+			foreach ($levels as $id => $_) {
+				$mode = isset($targets[$id]) ? 'FOR UPDATE' : 'FOR SHARE';
+				if ($mysql->query("SELECT forumID FROM forums WHERE forumID = {$id} {$mode}")->fetchColumn() === false) return false;
+			}
+			return true;
+		}
+
+		public static function isLockConflict($error) {
+			return $error instanceof PDOException && in_array((int)($error->errorInfo[1] ?? 0), [1205, 1213], true);
+		}
+
+		public static function lockThreadForWrite($threadID) {
+			global $mysql;
+			$threadID = (int)$threadID;
+			$forumID = $mysql->query("SELECT forumID FROM threads WHERE threadID = {$threadID}")->fetchColumn();
+			if ($forumID === false) return false;
+			$forumID = (int)$forumID;
+			if ($mysql->query("SELECT forumID FROM forums WHERE forumID = {$forumID} FOR UPDATE")->fetchColumn() === false) return false;
+			$actual = $mysql->query("SELECT forumID FROM threads WHERE threadID = {$threadID} FOR UPDATE")->fetchColumn();
+			return $actual !== false && (int)$actual === $forumID;
+		}
+
+		// Caller must lock the forums and threads and keep the transaction open.
+		public static function deleteThreadContents($threadIDs) {
+			global $mysql;
+			if (!$mysql->inTransaction()) throw new LogicException('Thread cleanup requires a transaction');
+			$selectIDs = function ($table, $idColumn, $parentColumn, $ids) use ($mysql) {
+				$result = [];
+				foreach (array_chunk($ids, 500) as $chunk) {
+					$values = implode(',', array_map('intval', $chunk));
+					$result = array_merge($result, $mysql->query("SELECT `$idColumn` FROM `$table` WHERE `$parentColumn` IN ($values) FOR UPDATE")->fetchAll(PDO::FETCH_COLUMN));
+				}
+				return $result;
+			};
+			$deleteIDs = function ($table, $column, $ids, $condition = '') use ($mysql) {
+				foreach (array_chunk($ids, 500) as $chunk) {
+					$values = implode(',', array_map('intval', $chunk));
+					$mysql->query("DELETE FROM `$table` WHERE `$column` IN ($values)$condition");
+				}
+			};
+			$postIDs = $selectIDs('posts', 'postID', 'threadID', $threadIDs);
+			$optionIDs = $selectIDs('forums_pollOptions', 'pollOptionID', 'threadID', $threadIDs);
+			$deleteIDs('forums_pollVotes', 'pollOptionID', $optionIDs);
+			foreach (['rolls', 'deckDraws', 'forums_postFFGFlips', 'forums_postPollVotes'] as $table)
+				$deleteIDs($table, 'postID', $postIDs);
+			foreach (['forums_polls', 'forums_pollOptions', 'forums_readData_threads', 'forumNotifications'] as $table)
+				$deleteIDs($table, 'threadID', $threadIDs);
+			$deleteIDs('forumSubs', 'ID', $threadIDs, " AND `type` = 't'");
+			$deleteIDs('posts', 'postID', $postIDs);
+			$deleteIDs('threads', 'threadID', $threadIDs);
+		}
+
 		public function deleteForum() {
 			global $mysql;
 
-			$mysql->query(
-				"WITH RECURSIVE forum_with_children (forumID) AS (
-					SELECT
-						forumID
-					FROM
-						forums
-					WHERE
-						forumID = 1
-					UNION
-					SELECT
-						f.forumID
-					FROM
-						forums f
-					INNER JOIN forum_with_children c ON f.parentID = c.forumID
-				) DELETE
-					f, c, t, p, po, popt, pv, pge, pgr, pu, rdf, rdt, r, d
-				FROM forums f
-				INNER JOIN forum_with_children c ON f.forumID = c.forumID
-				LEFT JOIN threads t ON c.forumID = t.forumID
-				LEFT JOIN posts p ON t.threadID = p.threadID
-				LEFT JOIN forums_polls po ON t.threadID = po.threadID
-				LEFT JOIN forums_pollOptions popt ON t.threadID = popt.threadID
-				LEFT JOIN forums_pollVotes pv ON popt.pollOptionID = pv.pollOptionID
-				LEFT JOIN forums_permissions_general pge ON c.forumID = pge.forumID
-				LEFT JOIN forums_permissions_groups pgr ON c.forumID = pgr.forumID
-				LEFT JOIN forums_permissions_users pu ON c.forumID = pu.forumID
-				LEFT JOIN forums_readData_forums rdf ON c.forumID = rdf.forumID
-				LEFT JOIN forums_readData_threads rdt ON t.threadID = rdt.threadID
-				LEFT JOIN rolls r ON p.postID = r.postID
-				LEFT JOIN deckDraws d ON p.postID = d.postID
-				WHERE f.forumID = {$this->forumID}"
-			);
+			if ($mysql->inTransaction()) throw new LogicException('Forum deletion cannot run inside an existing transaction');
+			$mysql->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
+			$mysql->beginTransaction();
+			try {
+				// Protect the selected subtree without excluding sibling operations.
+				if (!Forum::lockTreeChanges([$this->forumID])) { $mysql->commit(); return; }
+				// Lock each parent before discovering its children. Subforum creation
+				// takes the same parent lock and rechecks that it still exists.
+				$root = $mysql->query("SELECT forumID FROM forums WHERE forumID = {$this->forumID} FOR UPDATE")->fetchColumn();
+				$parent = $root === false ? null : $mysql->query("SELECT parentID FROM forums WHERE forumID = {$this->forumID}")->fetchColumn();
+				if ($root !== false && (in_array((int)$root, [0, 1, 2, 3], true) || (int)$parent === 2)) throw new LogicException('This forum is protected from deletion');
+				$forumIDs = $root === false ? [] : [(int)$root];
+				$seen = array_fill_keys($forumIDs, true);
+				$frontier = $forumIDs;
+				while ($frontier) {
+					$next = [];
+					foreach (array_chunk($frontier, 500) as $chunk) {
+						$values = implode(',', array_map('intval', $chunk));
+						$children = $mysql->query("SELECT forumID FROM forums WHERE parentID IN ($values) ORDER BY forumID FOR UPDATE")->fetchAll(PDO::FETCH_COLUMN);
+						foreach ($children as $child) {
+							$child = (int)$child;
+							if (!isset($seen[$child])) { $seen[$child] = true; $forumIDs[] = $child; $next[] = $child; }
+						}
+					}
+					$frontier = $next;
+				}
+
+				// Keep each IN list bounded and delete each relation separately. A single
+				// multi-table join multiplies posts, votes, subscriptions and readers.
+				$selectIDs = function ($table, $idColumn, $parentColumn, $ids) use ($mysql) {
+					$result = [];
+					foreach (array_chunk($ids, 500) as $chunk) {
+						$values = implode(',', array_map('intval', $chunk));
+						$result = array_merge($result, $mysql->query("SELECT `$idColumn` FROM `$table` WHERE `$parentColumn` IN ($values) FOR UPDATE")->fetchAll(PDO::FETCH_COLUMN));
+					}
+					return $result;
+				};
+				$deleteIDs = function ($table, $column, $ids, $condition = '') use ($mysql) {
+					foreach (array_chunk($ids, 500) as $chunk) {
+						$values = implode(',', array_map('intval', $chunk));
+						$mysql->query("DELETE FROM `$table` WHERE `$column` IN ($values)$condition");
+					}
+				};
+				$threadIDs = $selectIDs('threads', 'threadID', 'forumID', $forumIDs);
+				Forum::deleteThreadContents($threadIDs);
+				foreach (['forums_permissions_general', 'forums_permissions_groups', 'forums_permissions_users', 'forums_readData_forums', 'forumAdmins'] as $table)
+					$deleteIDs($table, 'forumID', $forumIDs);
+				$deleteIDs('forumSubs', 'ID', $forumIDs, " AND `type` = 'f'");
+				$deleteIDs('forums', 'forumID', $forumIDs);
+				$mysql->commit();
+			} catch (Throwable $error) {
+				if ($mysql->inTransaction()) $mysql->rollBack();
+				throw $error;
+			}
 		}
 	}
 ?>

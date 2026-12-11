@@ -1,4 +1,5 @@
 <?
+	class ForumWriteConflict extends RuntimeException {}
 	class ThreadManager {
 		protected $threadID;
 		protected $thread;
@@ -165,7 +166,7 @@
 		public function updatePostCount() {
 			global $mysql;
 
-			$count = $mysql->query("SELECT COUNT(postID) FROM posts WHERE threadID = {$this->threadID}")->fetchColumn();
+			$count = $mysql->query("SELECT COUNT(postID) FROM posts WHERE threadID = {$this->threadID} FOR UPDATE")->fetchColumn();
 			$mysql->query("UPDATE threads SET postCount = {$count} WHERE threadID = {$this->threadID} LIMIT 1");
 		}
 
@@ -193,10 +194,26 @@
 			return $this->thread->getVoteMax();
 		}
 
-		public function saveThread($post, $majorEdit = false) {
+		public function saveThread($post, $majorEdit = false, $deletePoll = false) {
 			global $mysql;
 
+			$ownTransaction = !$mysql->inTransaction();
+			if ($ownTransaction) $mysql->beginTransaction();
+			try {
+				$forumID = (int)$this->thread->forumID;
+				$forum = $mysql->query("SELECT forumID FROM forums WHERE forumID = {$forumID} FOR UPDATE")->fetchColumn();
+				if ($forum === false) throw new ForumWriteConflict('Forum no longer exists');
+				if ($this->threadID !== null) {
+					$threadID = (int)$this->threadID;
+					$actualForum = $mysql->query("SELECT forumID FROM threads WHERE threadID = {$threadID} FOR UPDATE")->fetchColumn();
+					if ($actualForum === false || (int)$actualForum !== $forumID) throw new ForumWriteConflict('Thread no longer exists in this forum');
+				}
 			$newPost = !($post->getPostID());
+			if (!$newPost) {
+				$postID = (int)$post->getPostID();
+				$threadID = (int)$this->threadID;
+				if ($mysql->query("SELECT postID FROM posts WHERE postID = {$postID} AND threadID = {$threadID} FOR UPDATE")->fetchColumn() === false) throw new ForumWriteConflict('Post no longer exists in this thread');
+			}
 
 			if (!$newPost) {
 				$this->removeOldMentions($post);
@@ -230,25 +247,36 @@
 				$this->updateLastRead($postID);
 			}
 
+			if ($deletePoll) { $this->thread->poll->setThreadID($this->threadID); $this->deletePoll(); }
 			$this->thread->savePoll($this->threadID);
 
-			if($newPost){
-				$this->addThreadNotification(ThreadNotificationTypeEnum::NEW_POST,$post);
-			}
-
 			if($majorEdit){
-				$this->majorChange($post);
+				$this->majorChange($post, false);
 			}
 
 			$this->addMentions($post);
+			if ($ownTransaction) $mysql->commit();
+			} catch (Throwable $error) {
+				if ($ownTransaction && $mysql->inTransaction()) $mysql->rollBack();
+				throw $error;
+			}
+			if ($newPost) $this->addThreadNotification(ThreadNotificationTypeEnum::NEW_POST,$post);
+			if ($majorEdit) $this->addThreadNotification(ThreadNotificationTypeEnum::MAJOR_EDIT,$post);
 
 			return $postID;
 		}
 
 		public function updateLastRead($postID) {
 			global $loggedIn, $mysql, $currentUser;
-			if ($loggedIn && $postID > $this->getThreadLastRead())
+			if ($loggedIn && $postID > $this->getThreadLastRead()) {
+				$ownTransaction = !$mysql->inTransaction();
+				if ($ownTransaction) $mysql->beginTransaction();
+				try {
+				if (!Forum::lockThreadForWrite($this->threadID)) { if ($ownTransaction) $mysql->rollBack(); return; }
 				$mysql->query("INSERT INTO forums_readData_threads SET threadID = {$this->threadID}, userID = {$currentUser->userID}, lastRead = {$postID} ON DUPLICATE KEY UPDATE lastRead = {$postID}");
+				if ($ownTransaction) $mysql->commit();
+				} catch (Throwable $error) { if ($ownTransaction && $mysql->inTransaction()) $mysql->rollBack(); if ($ownTransaction && Forum::isLockConflict($error)) return; throw $error; }
+			}
 		}
 
 		public function displayPagination() {
@@ -263,19 +291,53 @@
 		public function deletePost($post) {
 			global $mysql;
 
-			$post->delete();
-			if ($post->getPostID() == $this->getLastPost('postID')) {
-				$newLPID = $mysql->query("SELECT postID FROM posts WHERE threadID = {$this->threadID} ORDER BY datePosted DESC LIMIT 1")->fetchColumn();
-				$mysql->query("UPDATE threads SET lastPostID = {$newLPID} WHERE threadID = {$this->threadID}");
+			$ownTransaction = !$mysql->inTransaction();
+			if ($ownTransaction) $mysql->beginTransaction();
+			try {
+				$postID = (int)$post->getPostID();
+				$threadID = (int)$this->threadID;
+				$forumID = (int)$this->thread->forumID;
+				$lockedThread = Forum::lockThreadForWrite($threadID) ? $mysql->query("SELECT lastPostID FROM threads WHERE threadID = {$threadID} AND forumID = {$forumID} FOR UPDATE")->fetch(PDO::FETCH_ASSOC) : false;
+				if ($lockedThread === false || $mysql->query("SELECT postID FROM posts WHERE postID = {$postID} AND threadID = {$threadID} FOR UPDATE")->fetchColumn() === false) {
+					if ($ownTransaction) $mysql->rollBack();
+					return false;
+				}
+				foreach (['forums_postFFGFlips', 'forums_postPollVotes', 'forumNotifications'] as $table)
+					$mysql->query("DELETE FROM `$table` WHERE postID = {$postID}");
+				$post->delete();
+				if ($postID === (int)$lockedThread['lastPostID']) {
+					$newLPID = $mysql->query("SELECT postID FROM posts WHERE threadID = {$threadID} ORDER BY datePosted DESC, postID DESC LIMIT 1 FOR UPDATE")->fetchColumn();
+					$mysql->query("UPDATE threads SET lastPostID = {$newLPID} WHERE threadID = {$threadID}");
+				}
+				$this->updatePostCount();
+				if ($ownTransaction) $mysql->commit();
+				return true;
+			} catch (Throwable $error) {
+				if ($ownTransaction && $mysql->inTransaction()) $mysql->rollBack();
+				throw $error;
 			}
-			$this->updatePostCount();
 		}
 
 		public function deleteThread() {
 			global $mysql;
 
-			$mysql->query("DELETE FROM threads, posts, rolls, deckDraws USING threads LEFT JOIN posts ON threads.threadID = posts.threadID LEFT JOIN rolls ON posts.postID = rolls.postID LEFT JOIN deckDraws ON posts.postID = deckDraws.postID WHERE threads.threadID = {$this->threadID}");
-			$mysql->query("UPDATE forums SET threadCount = threadCount - 1 WHERE forumID = {$this->thread->forumID}");
+			$ownTransaction = !$mysql->inTransaction();
+			if ($ownTransaction) $mysql->beginTransaction();
+			try {
+				$forumID = (int)$this->thread->forumID;
+				$threadID = (int)$this->threadID;
+				if (!Forum::lockThreadForWrite($threadID) || $mysql->query("SELECT threadID FROM threads WHERE threadID = {$threadID} AND forumID = {$forumID} FOR UPDATE")->fetchColumn() === false) {
+					if ($ownTransaction) $mysql->rollBack();
+					return false;
+				}
+				Forum::deleteThreadContents([$threadID]);
+				$mysql->query("UPDATE forums SET threadCount = threadCount - 1 WHERE forumID = {$forumID}");
+				if ($ownTransaction) $mysql->commit();
+				return true;
+			} catch (Throwable $error) {
+				if ($ownTransaction && $mysql->inTransaction()) $mysql->rollBack();
+				throw $error;
+			}
 		}
 
 		public function displayBreadcrumbs($pathOptions,$post,$quoteID){
@@ -368,7 +430,7 @@
 			}
 		}
 
-		public function majorChange($post){
+		public function majorChange($post, $notify = true){
 			$postId = $post->getPostID();
 			global $mysql, $currentUser;
 			$lastPosts=$mysql->query("SELECT postID FROM posts WHERE threadID = {$this->threadID} AND postID<{$postId} ORDER BY datePosted DESC LIMIT 1");
@@ -381,7 +443,7 @@
 				$mysql->query("DELETE FROM forums_readData_threads WHERE threadID = {$this->threadID} AND userID <> {$currentUser->userID}");
 			}
 
-			$this->addThreadNotification(ThreadNotificationTypeEnum::MAJOR_EDIT,$post);
+			if ($notify) $this->addThreadNotification(ThreadNotificationTypeEnum::MAJOR_EDIT,$post);
 		}
 
 		private static function getUserIdsFromMentions($message)
