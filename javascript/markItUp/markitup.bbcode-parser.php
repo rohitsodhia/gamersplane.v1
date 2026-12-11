@@ -121,7 +121,8 @@ function nestedReplace($text, $openTagNeedle, $closeTagNeedle, $callback, $optio
     return $text;
 }
 
-function gpClassFormatter($matches,$innerText,$tag){
+function gpClassFormatter($matches,$innerText,$options){
+	$tag = $options['tag'];
 	$styles=array();
 	$classes=array_map(function($className) use(&$styles)
 		{
@@ -133,6 +134,14 @@ function gpClassFormatter($matches,$innerText,$tag){
 		},explode(' ',$matches[1][0]));
 
 	if(count($styles)>0){
+		if ($options['proxyImgurImages']) {
+			foreach ($styles as &$style) {
+				$style = preg_replace_callback('/url\((\x27?)([^)\x27]+)\1\)/i', function ($urlMatch) {
+					return 'url(' . $urlMatch[1] . proxyImgurImageUrl($urlMatch[2], true) . $urlMatch[1] . ')';
+				}, $style);
+			}
+			unset($style);
+		}
 		return "<{$tag} class=\"userColor ".implode(' ',$classes)."\" style=\"".implode(';',$styles)."\">{$innerText}</{$tag}>";
 	}
 
@@ -154,12 +163,31 @@ function listTagBuilder($matches, $text, $options) {
 	}
 }
 
+function imgurProxyEnabled() {
+	global $loggedIn, $currentUser;
+	return getenv('IMGUR_PROXY_PROVIDER') === 'duckduckgo'
+		&& !empty($loggedIn) && isset($currentUser)
+		&& (string) $currentUser->proxyImgurImages === '1';
+}
+
+function proxyImgurImageUrl($url, $enabled = null) {
+	if ($enabled === null) {
+		$enabled = imgurProxyEnabled();
+	}
+	$parts = parse_url($url);
+	if ($enabled && is_array($parts)
+		&& isset($parts['scheme'], $parts['host'])
+		&& in_array(strtolower($parts['scheme']), ['http', 'https'], true)
+		&& strtolower($parts['host']) === 'i.imgur.com'
+		&& !isset($parts['user']) && !isset($parts['pass']) && !isset($parts['port'])) {
+		return 'https://proxy.duckduckgo.com/iu/?u=' . rawurlencode($url);
+	}
+	return $url;
+}
+
 function BBCode2Html($text, $proxyImgurImages = null) {
 	if ($proxyImgurImages === null) {
-		global $loggedIn, $currentUser;
-		$proxyImgurImages = getenv('IMGUR_PROXY_PROVIDER') === 'duckduckgo'
-			&& !empty($loggedIn) && isset($currentUser)
-			&& (string) $currentUser->proxyImgurImages === '1';
+		$proxyImgurImages = imgurProxyEnabled();
 	}
 	$text = trim($text ?? '');
 
@@ -327,20 +355,17 @@ function BBCode2Html($text, $proxyImgurImages = null) {
 		$text = preg_replace(array_slice($in, 0, $imageIndex), array_slice($out, 0, $imageIndex), $text);
 		$text = preg_replace_callback($imagePattern, function ($matches) {
 			$url = $matches[1];
-			$source = $url;
-			$parts = parse_url($url);
-			if (is_array($parts)
-				&& isset($parts['scheme'], $parts['host'])
-				&& in_array(strtolower($parts['scheme']), ['http', 'https'], true)
-				&& strtolower($parts['host']) === 'i.imgur.com'
-				&& !isset($parts['user']) && !isset($parts['pass']) && !isset($parts['port'])) {
-				$source = 'https://proxy.duckduckgo.com/iu/?u=' . rawurlencode($url);
-			}
+			$source = proxyImgurImageUrl($url, true);
 			return '<img src="' . $source . '" alt="' . $url . '" class="usrImg">';
 		}, $text);
 		$text = preg_replace(array_slice($in, $imageIndex + 1), array_slice($out, $imageIndex + 1), $text);
 	} else {
 		$text = preg_replace($in, $out, $text);
+	}
+	if ($proxyImgurImages) {
+		$text = preg_replace_callback('/(<div class="zoommap" data-mapimage="|<img class="inlineNpcAvatar" src=")([^"]*)(")/', function ($matches) {
+			return $matches[1] . proxyImgurImageUrl($matches[2], true) . $matches[3];
+		}, $text);
 	}
 
 	while (preg_match("/\[quote(?:=\"?([^\"\]]+?)\"?)?\](.*?)\[\/quote\]/sm", $text))
@@ -379,15 +404,28 @@ function BBCode2Html($text, $proxyImgurImages = null) {
 	//end form characters
 
 	//format
-	$text=nestedReplace($text,'/\[f=?"?\s*([^\"\]]*)\s*"?\]/ms','[/f]','gpClassFormatter',"span");
-	$text=nestedReplace($text,'/\[b=?"?\s*([^\"\]]*)\s*"?\]/ms','[/b]','gpClassFormatter',"strong");
+	$text=nestedReplace($text,'/\[f=?"?\s*([^\"\]]*)\s*"?\]/ms','[/f]','gpClassFormatter',['tag' => 'span', 'proxyImgurImages' => $proxyImgurImages]);
+	$text=nestedReplace($text,'/\[b=?"?\s*([^\"\]]*)\s*"?\]/ms','[/b]','gpClassFormatter',['tag' => 'strong', 'proxyImgurImages' => $proxyImgurImages]);
 	//end format
 
 	//map
 	$matches = null;
-	$text=preg_replace_callback("/\[map\](.*?)\[\/map\]/ms", function($matches){
+	$text=preg_replace_callback("/\[map\](.*?)\[\/map\]/ms", function($matches) use ($proxyImgurImages){
 			$mapLink=preg_replace('/^[\s]*(--).*?$/ms', '',$matches[1]); 	//remove -- comments
 			$mapLink=preg_replace('/\s+/', '',$mapLink);					//remove spaces
+			$mapParts = parse_url($mapLink);
+			if ($proxyImgurImages && is_array($mapParts)
+				&& isset($mapParts['scheme'], $mapParts['host'])
+				&& in_array(strtolower($mapParts['scheme']), ['http', 'https'], true)
+				&& strtolower($mapParts['host']) === 'otfbm.io'
+				&& !isset($mapParts['user']) && !isset($mapParts['pass']) && !isset($mapParts['port'])) {
+				$mapLink = preg_replace_callback('/([?&]bg=)([^&#]*)/i', function ($background) {
+					$url = rawurldecode($background[2]);
+					$proxied = proxyImgurImageUrl($url, true);
+					return $proxied === $url ? $background[0] : $background[1] . rawurlencode($proxied);
+				}, $mapLink);
+			}
+			$mapLink = proxyImgurImageUrl($mapLink, $proxyImgurImages);
 			return '<a class="mapLink" target="_blank" href="'.$mapLink.'"><img class="usrImg" src="'.$mapLink.'"/></a>';
 	}, $text);
 	//end map
@@ -495,7 +533,7 @@ function BBCode2Html($text, $proxyImgurImages = null) {
 
 	//npc list
 	$matches = null;
-	$text=preg_replace_callback("/\[npcs=\"?(.*?)\"?\](.*?)\[\/npcs\]/ms", function($matches){
+	$text=preg_replace_callback("/\[npcs=\"?(.*?)\"?\](.*?)\[\/npcs\]/ms", function($matches) use ($proxyImgurImages){
 			$npcTitle=trim(str_replace("=","",str_replace("\"","",$matches[1])));
 			$lines=$matches[2];
 			$lines=str_replace("<br />","",$lines);
@@ -513,7 +551,8 @@ function BBCode2Html($text, $proxyImgurImages = null) {
 			foreach ($npcRows as $npcRow){
 				$npcElements=explode('|',$npcRow,2);
 				if(count($npcElements) == 2){
-					$ret=$ret."<div class='npcList_item'><img class='npcList_itemAvatar' data-avatar='".$npcElements[1]."' src='".$npcElements[1]."'/><div class='npcList_itemName'>".$npcElements[0]."</div></div>";
+					$avatar = proxyImgurImageUrl($npcElements[1], $proxyImgurImages);
+					$ret=$ret."<div class='npcList_item'><img class='npcList_itemAvatar' data-avatar='".$npcElements[1]."' src='".$avatar."'/><div class='npcList_itemName'>".$npcElements[0]."</div></div>";
 				}
 			}
 

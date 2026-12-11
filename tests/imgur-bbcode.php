@@ -31,6 +31,41 @@ foreach ($cases as $url => $shouldProxy) {
     }
 }
 
+$url = 'https://i.imgur.com/a.png?x=1&y=2';
+$proxied = 'https://proxy.duckduckgo.com/iu/?u=' . rawurlencode($url);
+foreach ([
+    '[npc=Guide]' . $url . '[/npc]' => 'src="' . $proxied . '"',
+    '[zoommap="' . $url . '"]Map[/zoommap]' => 'data-mapimage="' . $proxied . '"',
+    '[map]' . $url . '[/map]' => 'href="' . $proxied . '"',
+    '[f=background-image:url(' . $url . ')]Image[/f]' => 'background-image:url(' . $proxied . ')',
+    "[npcs=Friends]\nGuide|" . $url . "\n[/npcs]" => "data-avatar='" . $url . "' src='" . $proxied . "'",
+] as $bbcode => $expected) {
+    if (strpos(BBCode2Html($bbcode, true), $expected) === false ||
+        strpos(BBCode2Html($bbcode, false), $proxied) !== false) {
+        fwrite(STDERR, "Additional image path failed: $bbcode\n");
+        exit(1);
+    }
+}
+
+$otfbm = 'https://otfbm.io/26x14/@c60?bg=' . rawurlencode($url);
+$proxiedMap = 'https://otfbm.io/26x14/@c60?bg=' . rawurlencode($proxied);
+if (strpos(BBCode2Html('[map]' . $otfbm . '[/map]', true), $proxiedMap) === false ||
+    strpos(BBCode2Html('[map]' . $otfbm . '[/map]', false), $otfbm) === false) {
+    fwrite(STDERR, "OtFBM background rewrite failed.\n");
+    exit(1);
+}
+foreach ([
+    'https://otfbm.io/26x14?bg=https://i.imgur.com/a.png' => true,
+    'https://otfbm.io.evil.test/26x14?bg=https://i.imgur.com/a.png' => false,
+    'https://otfbm.io/26x14?bg=https://example.com/a.png' => false,
+] as $mapUrl => $shouldProxy) {
+    $result = BBCode2Html('[map]' . $mapUrl . '[/map]', true);
+    if ((strpos($result, 'proxy.duckduckgo.com') !== false) !== $shouldProxy) {
+        fwrite(STDERR, "Unexpected OtFBM background handling: $mapUrl\n");
+        exit(1);
+    }
+}
+
 $image = '[img]https://i.imgur.com/a.png[/img]';
 $currentUser = (object) ['proxyImgurImages' => '1'];
 $loggedIn = true;

@@ -199,7 +199,7 @@
 				$npc = Post::extractPostingNpc($postText);
 
 				if ($npc) {
-					$ret = array('post' => printReady(BBCode2Html($postText),['nl2br']), 'avatar'=>$npc["avatar"], 'name'=>$npc["name"],'npcPoster'=>true);
+					$ret = array('post' => printReady(BBCode2Html($postText),['nl2br']), 'avatar'=>proxyImgurImageUrl($npc["avatar"]), 'name'=>$npc["name"],'npcPoster'=>true);
 				} else {
 					$ret = array('post' => printReady(BBCode2Html($postText),['nl2br']),'avatar'=> User::getAvatar($currentUser->userID),'name'=>$currentUser->username,'npcPoster'=>false);
 				}

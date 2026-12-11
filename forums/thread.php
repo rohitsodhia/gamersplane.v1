@@ -200,7 +200,7 @@
 				$postedCharAvatar = true;
 				$finalHeight=40;
 				$finalWidth=40;
-				?><img src="<?=$npc['avatar']?>"><?php
+				?><img src="<?=htmlspecialchars(proxyImgurImageUrl($npc['avatar']), ENT_QUOTES, 'UTF-8')?>"><?php
 			}
 
 ?>
