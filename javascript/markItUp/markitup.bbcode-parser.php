@@ -154,7 +154,13 @@ function listTagBuilder($matches, $text, $options) {
 	}
 }
 
-function BBCode2Html($text, $proxyImgurImages = false) {
+function BBCode2Html($text, $proxyImgurImages = null) {
+	if ($proxyImgurImages === null) {
+		global $loggedIn, $currentUser;
+		$proxyImgurImages = getenv('IMGUR_PROXY_PROVIDER') === 'duckduckgo'
+			&& !empty($loggedIn) && isset($currentUser)
+			&& (string) $currentUser->proxyImgurImages === '1';
+	}
 	$text = trim($text ?? '');
 
 	//iOS uses smart quotes.  Replace those as they might be tag attributes.

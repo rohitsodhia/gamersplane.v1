@@ -30,4 +30,23 @@ foreach ($cases as $url => $shouldProxy) {
         exit(1);
     }
 }
+
+$image = '[img]https://i.imgur.com/a.png[/img]';
+$currentUser = (object) ['proxyImgurImages' => '1'];
+$loggedIn = true;
+foreach ([
+    ['', true, '1', false],
+    ['unknown', true, '1', false],
+    ['duckduckgo', false, '1', false],
+    ['duckduckgo', true, '0', false],
+    ['duckduckgo', true, '1', true],
+] as [$provider, $loggedIn, $preference, $expected]) {
+    putenv('IMGUR_PROXY_PROVIDER=' . $provider);
+    $currentUser->proxyImgurImages = $preference;
+    $proxied = strpos(BBCode2Html($image), 'src="https://proxy.duckduckgo.com/') !== false;
+    if ($proxied !== $expected) {
+        fwrite(STDERR, "Provider or viewer preference test failed.\n");
+        exit(1);
+    }
+}
 echo "BBCode image URL cases passed.\n";
