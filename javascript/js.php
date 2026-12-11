@@ -2,6 +2,7 @@
 	var API_HOST = '//<?=getenv('APP_API_URL')?>';
 	var APIV2_HOST = '//<?=getenv('APP_APIV2_URL')?>';
 	var PAGINATE_PER_PAGE = <?=PAGINATE_PER_PAGE?>;
+	var IMGUR_PROXY_ENABLED = <?=json_encode(getenv('IMGUR_PROXY_PROVIDER') === 'duckduckgo' && !empty($loggedIn) && isset($currentUser) && (string) $currentUser->proxyImgurImages === '1')?>;
 </script>
 <script type="text/javascript" src="/javascript/html5shiv.js?v=<?=getJSVersion('/javascript/html5shiv.js')?>"></script>
 <script type="text/javascript" src="/javascript/moment.js?v=<?=getJSVersion('/javascript/moment.js')?>"></script>
