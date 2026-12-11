@@ -154,7 +154,7 @@ function listTagBuilder($matches, $text, $options) {
 	}
 }
 
-function BBCode2Html($text) {
+function BBCode2Html($text, $proxyImgurImages = false) {
 	$text = trim($text ?? '');
 
 	//iOS uses smart quotes.  Replace those as they might be tag attributes.
@@ -315,7 +315,25 @@ function BBCode2Html($text) {
 		'<div class="inlineNpcPrefix"></div><div class="inlineNpc"><img class="inlineNpcAvatar" src="\2"/><div class="inlineNpcName">\1</div></div>',
 	);
 
-	$text = preg_replace($in, $out, $text);
+	if ($proxyImgurImages) {
+	$text = preg_replace(array_slice($in, 0, 5), array_slice($out, 0, 5), $text);
+	$text = preg_replace_callback($in[5], function ($matches) {
+		$url = $matches[1];
+		$source = $url;
+		$parts = parse_url($url);
+		if (is_array($parts)
+			&& isset($parts['scheme'], $parts['host'])
+			&& in_array(strtolower($parts['scheme']), ['http', 'https'], true)
+			&& strtolower($parts['host']) === 'i.imgur.com'
+			&& !isset($parts['user']) && !isset($parts['pass']) && !isset($parts['port'])) {
+			$source = 'https://proxy.duckduckgo.com/iu/?u=' . rawurlencode($url);
+		}
+		return '<img src="' . $source . '" alt="' . $url . '" class="usrImg">';
+	}, $text);
+	$text = preg_replace(array_slice($in, 6), array_slice($out, 6), $text);
+	} else {
+		$text = preg_replace($in, $out, $text);
+	}
 
 	while (preg_match("/\[quote(?:=\"?([^\"\]]+?)\"?)?\](.*?)\[\/quote\]/sm", $text))
 		$text = preg_replace("/([\r\n]?)[\r\n]*\[quote(?:=\"?([^\"\]]+?)\"?)?\](.*?)\[\/quote\]\s*/s", '\1<blockquote class="quote"><div class="quotee">\2 says:</div>\3</blockquote>', $text);
