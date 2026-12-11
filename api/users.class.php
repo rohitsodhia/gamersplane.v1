@@ -241,6 +241,7 @@
 					'pmMail' => $user->pmMail ? true : false,
 					'newGameMail' => $user->newGameMail ? true : false,
 					'gmMail' => $user->gmMail ? true : false,
+					'proxyImgurImages' => (string) $user->proxyImgurImages === '1',
 					'postSide' => $user->postSide,
 					'pog_participate' => !empty($user->usermeta['pog_participate']),
 					'pog_interests' => $user->usermeta['pog_interests'] ?? '',
@@ -372,7 +373,7 @@
 			}
 			$user->updateUsermeta('pronoun', sanitizeString($details['pronoun']));
 
-			if($details['birthday']['date']){
+			if (is_array($details['birthday']['date'] ?? null)) {
 				$birthday = intval($details['birthday']['date']['year']) . '-' . (intval($details['birthday']['date']['month']) <= 9 ? '0' : '') . intval($details['birthday']['date']['month']) . '-' . (intval($details['birthday']['date']['day']) <= 9 ? '0' : '') . intval($details['birthday']['date']['day']);
 				if (preg_match('/^[12]\d{3}-(0[1-9]|1[012])-(0[1-9]|[12][0-9]|3[01])$/', $birthday)) {
 					$user->updateUsermeta('birthday', $birthday);
@@ -387,6 +388,9 @@
 			$user->updateUsermeta('pmMail', $details['pmMail'] === 'true' ? 1 : 0);
 			$user->updateUsermeta('newGameMail', $details['newGameMail'] === 'true' ? 1 : 0);
 			$user->updateUsermeta('gmMail', $details['gmMail'] === 'true' ? 1 : 0);
+			if ($loggedIn && $currentUser->userID === $userID && array_key_exists('proxyImgurImages', $details)) {
+				$user->updateUsermeta('proxyImgurImages', $details['proxyImgurImages'] === 'true' ? 1 : 0, true);
+			}
 			if ($details['theme'] == 'null') {
 				$details['theme'] = '';
 			}

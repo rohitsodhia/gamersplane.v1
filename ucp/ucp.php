@@ -84,6 +84,14 @@
 					</div>
 				</div>
 
+				<div class="tr" ng-if="CurrentUser.userID == user.userID">
+					<label>Load Imgur images through a proxy?</label>
+					<div>
+						<label for><pretty-radio radio="user.proxyImgurImages" r-value="true"></pretty-radio> Yes</label>
+						<label for><pretty-radio radio="user.proxyImgurImages" r-value="false"></pretty-radio> No</label>
+						<div class="explanation">The configured proxy receives the image URL and your image requests.</div>
+					</div>
+				</div>
 				<div class="tr submitDiv">
 					<button type="submit" ng-click="save($event)" class="fancyButton">Save</button>
 				</div>
