@@ -265,13 +265,14 @@ function BBCode2Html($text, $proxyImgurImages = false) {
 	$text = str_replace($in, $out, $text);
 */
 	// BBCode to find...
+	$imagePattern = '/\[img\](.*?)\[\/img\]/ms';
 	$in = array(
 		'/\[b\](.*?)\[\/b\]/ms',
 		'/\[i\](.*?)\[\/i\]/ms',
 		'/\[u\](.*?)\[\/u\]/ms',
 		'/\[s\](.*?)\[\/s\]/ms',
 		"/[\r\n]*\[linebreak\]{$newlinePattern}*/",
-		'/\[img\](.*?)\[\/img\]/ms',
+		$imagePattern,
 		'/\[email\](.*?)\[\/email\]/ms',
 		'/\[size\="?(.*?)"?\](.*?)\[\/size\]/ms',
 		'/\[color\="?(.*?)"?\](.*?)\[\/color\]/ms',
@@ -316,21 +317,22 @@ function BBCode2Html($text, $proxyImgurImages = false) {
 	);
 
 	if ($proxyImgurImages) {
-	$text = preg_replace(array_slice($in, 0, 5), array_slice($out, 0, 5), $text);
-	$text = preg_replace_callback($in[5], function ($matches) {
-		$url = $matches[1];
-		$source = $url;
-		$parts = parse_url($url);
-		if (is_array($parts)
-			&& isset($parts['scheme'], $parts['host'])
-			&& in_array(strtolower($parts['scheme']), ['http', 'https'], true)
-			&& strtolower($parts['host']) === 'i.imgur.com'
-			&& !isset($parts['user']) && !isset($parts['pass']) && !isset($parts['port'])) {
-			$source = 'https://proxy.duckduckgo.com/iu/?u=' . rawurlencode($url);
-		}
-		return '<img src="' . $source . '" alt="' . $url . '" class="usrImg">';
-	}, $text);
-	$text = preg_replace(array_slice($in, 6), array_slice($out, 6), $text);
+		$imageIndex = array_search($imagePattern, $in, true);
+		$text = preg_replace(array_slice($in, 0, $imageIndex), array_slice($out, 0, $imageIndex), $text);
+		$text = preg_replace_callback($imagePattern, function ($matches) {
+			$url = $matches[1];
+			$source = $url;
+			$parts = parse_url($url);
+			if (is_array($parts)
+				&& isset($parts['scheme'], $parts['host'])
+				&& in_array(strtolower($parts['scheme']), ['http', 'https'], true)
+				&& strtolower($parts['host']) === 'i.imgur.com'
+				&& !isset($parts['user']) && !isset($parts['pass']) && !isset($parts['port'])) {
+				$source = 'https://proxy.duckduckgo.com/iu/?u=' . rawurlencode($url);
+			}
+			return '<img src="' . $source . '" alt="' . $url . '" class="usrImg">';
+		}, $text);
+		$text = preg_replace(array_slice($in, $imageIndex + 1), array_slice($out, $imageIndex + 1), $text);
 	} else {
 		$text = preg_replace($in, $out, $text);
 	}
