@@ -3,7 +3,7 @@
 	if ($systems->verifySystem(SYSTEM)) {
 		require_once(FILEROOT."/includes/packages/".SYSTEM."Character.package.php");
 		$charClass = Systems::systemClassName(SYSTEM).'Character';
-		if ($character = new $charClass($characterID)) 
+		if ($character = new $charClass())
 			$character->weaponEditFormat($_POST['weaponNum']);
 	}
 ?>

@@ -63,7 +63,10 @@ $(function () {
 	if ($('#skills').length && !$('#skills').hasClass('nonDefault')) {
 		itemizationFunctions.skills = {
 			newItem: function ($newItem) {
-				$newItem.appendTo('#skillList').prettify().find('.abilitySelect').trigger('change').closest('.skill').find('.skill_name').placeholder().autocomplete('/characters/ajax/autocomplete/', { type: 'skill', characterID: characterID, system: system }).find('input').focus();
+				$newItem.appendTo('#skillList').prettify().find('.abilitySelect').trigger('change');
+				var $name = $newItem.find('.skill_name').placeholder();
+				$name.autocomplete('/characters/ajax/autocomplete/', { type: 'skill', characterID: characterID, system: system });
+				$name.focus();
 			},
 			init: function ($list) {
 				$list.find('input').placeholder();
