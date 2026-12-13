@@ -10,7 +10,7 @@ if ($loggedIn) {
         $search = $mysql->prepare("SELECT a.name, IF(s.itemID IS NULL, 0, 1) AS systemSkill
             FROM charAutocomplete a $join charAutocomplete_systems s
                 ON a.itemID = s.itemID AND s.`system` = ?
-            WHERE a.type = ? AND a.searchName LIKE ?
+            WHERE a.approved = 1 AND a.type = ? AND a.searchName LIKE ?
             ORDER BY systemSkill DESC, a.name LIMIT 5");
         $search->execute([$system, $type, "%{$searchName}%"]);
         $lastType = null;
