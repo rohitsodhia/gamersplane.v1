@@ -210,10 +210,14 @@
 		public function pollVote($postID, $vote, $addVote, $isMulti, $isPublic) {
 			global $currentUser;
 			$mysql = DB::conn('mysql');
+			$postID = (int)$postID;
 			$post = new Post($postID);
 			$threadManager = new ThreadManager($post->getThreadID());
 
 			if ($threadManager->getPermissions('write')) {
+				$mysql->beginTransaction();
+				try {
+					if (!Forum::lockThreadForWrite($post->getThreadID()) || $mysql->query("SELECT postID FROM posts WHERE postID = {$postID} AND threadID = ".(int)$post->getThreadID()." FOR UPDATE")->fetchColumn() === false) { $mysql->rollBack(); return null; }
 				if ($isMulti) {
 					$mysql->query("DELETE FROM forums_postPollVotes WHERE postID = {$postID} AND userID = {$currentUser->userID} AND vote = {$vote} LIMIT 1");
 				} else{
@@ -224,7 +228,10 @@
 					$mysql->query("INSERT INTO forums_postPollVotes SET postID = {$postID}, userID = {$currentUser->userID}, vote = {$vote}");
 				}
 
-				return $post->getPollResults($isPublic);
+				$result = $post->getPollResults($isPublic);
+				$mysql->commit();
+				return $result;
+				} catch (Throwable $error) { if ($mysql->inTransaction()) $mysql->rollBack(); if (Forum::isLockConflict($error)) displayJSON(['failed' => true, 'errors' => ['forumBusy']]); throw $error; }
 			}
 			else {
 				return null;
@@ -239,6 +246,9 @@
 			$threadManager = new ThreadManager($post->getThreadID());
 
 			if ($threadManager->getPermissions('write')){
+				$mysql->beginTransaction();
+				try {
+					if (!Forum::lockThreadForWrite($post->getThreadID()) || $mysql->query("SELECT postID FROM posts WHERE postID = {$postID} AND threadID = ".(int)$post->getThreadID()." FOR UPDATE")->fetchColumn() === false) { $mysql->rollBack(); return null; }
 				$flips=$post->getFfgDestinyResults($tokens);
 				if(count($flips['flips'])==$totalFlips){
 					$mysql->query("INSERT INTO forums_postFFGFlips SET postID = {$postID}, userID = {$currentUser->userID}, toDark = {$toDark}");
@@ -246,7 +256,9 @@
 					$flips['success']=1;
 				}
 
+				$mysql->commit();
 				return $flips;
+				} catch (Throwable $error) { if ($mysql->inTransaction()) $mysql->rollBack(); if (Forum::isLockConflict($error)) displayJSON(['failed' => true, 'errors' => ['forumBusy']]); throw $error; }
 			}
 			else {
 				return null;

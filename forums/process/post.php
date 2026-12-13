@@ -1,5 +1,19 @@
 <?php
 	addPackage('forum');
+	function forumPostUnavailable() {
+		http_response_code(409);
+		echo '<h1>Post not saved</h1><p>The forum or thread is unavailable or busy. Copy your post below before leaving this page, then retry if it is still available.</p>';
+		echo '<p>Title: '.htmlspecialchars($_POST['title'] ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</p>';
+		echo '<textarea rows="20" cols="80">'.htmlspecialchars($_POST['message'] ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</textarea>';
+		exit;
+	}
+	function saveForumPost($threadManager, $post, $majorEdit = false, $deletePoll = false) {
+		try { return $threadManager->saveThread($post, $majorEdit, $deletePoll); }
+		catch (Throwable $error) {
+			if (!($error instanceof ForumWriteConflict) && !Forum::isLockConflict($error)) throw $error;
+			forumPostUnavailable();
+		}
+	}
 
 	if (isset($_POST['advanced'])) {
 		$_SESSION['postAs'] = $_POST['postAs'];
@@ -14,6 +28,7 @@
 		if (!empty($_POST['threadID'])) {
 			$threadID = intval($_POST['threadID']);
 			$threadManager = new ThreadManager($threadID);
+			if (!$threadManager->thread) forumPostUnavailable();
 			if (!$threadManager->getPermissions('write') || ($locked && $threadManager->getPermissions('moderate'))) { header('Location: /forums/'.$forumID.'/'); exit; }
 		}
 
@@ -21,6 +36,7 @@
 		if (!empty($_POST['edit'])) {
 			$postID = intval($_POST['edit']);
 			$post = new Post($postID);
+			if (!$post->getPostID() || !$post->getThreadID()) forumPostUnavailable();
 			$threadID = intval($post->threadID);
 			$minorChange=isset($_POST['minorChange']);
 		} else {
@@ -125,6 +141,7 @@
 		if ($_POST['new']) {
 			$forumID = intval($_POST['new']);
 			$threadManager = new ThreadManager(null, $forumID);
+			if (!isset($threadManager->forumManager->forums[$forumID])) forumPostUnavailable();
 
 			if (!$threadManager->getPermissions('createThread')) { header('Location: /forums/'.$forumID); exit; }
 			$threadManager->thread->setState('sticky', isset($_POST['sticky']) && $threadManager->getPermissions('moderate') ? true : false);
@@ -162,7 +179,7 @@
 				header('Location: /forums/newThread/'.$forumID.'/?errors=1');
 				exit;
 			} else {
-				$postID = $threadManager->saveThread($post);
+				$postID = saveForumPost($threadManager, $post);
 			}
 		} elseif ($_POST['threadID']) {
 			$threadID = intval($_POST['threadID']);
@@ -180,10 +197,11 @@
 				header('Location: /forums/post/'.$threadID.'/?errors=1' );
 				exit;
 			} else {
-				$postID = $threadManager->saveThread($post);
+				$postID = saveForumPost($threadManager, $post);
 			}
 		} elseif ($_POST['edit']) {
 			$threadManager = new ThreadManager($post->getThreadID());
+			if (!$threadManager->thread) forumPostUnavailable();
 			$firstPost = $threadManager->getThreadProperty('firstPostID') == $post->getPostID() ? true : false;
 
 			if (!(($post->getAuthor('userID') == $currentUser->userID && ($threadManager->getPermissions('editPost')||$threadManager->thread->getStates('publicPosting')) && !$threadManager->thread->getStates('locked')) || $threadManager->getPermissions('moderate'))) { header('Location: /forums/thread/' . $post->getThreadID() . '/'); exit; }
@@ -240,16 +258,13 @@
 					$threadManager->thread->setAllowDraws(isset($_POST['allowDraws']) && $threadManager->getPermissions('addDraws') ? true : false);
 					$threadManager->thread->setDiscordWebhook(isset($_POST['discordWebhook']) && $threadManager->getPermissions('moderate') ? $_POST['discordWebhook'] : null);
 
-					if (isset($_POST['deletePoll'])) {
-						$threadManager->deletePoll();
-					}
 				} else {
 					$allowRolls = $postInfo['allowRolls'];
 					$allowDraws = $postInfo['allowDraws'];
 
 				}
 
-				$threadManager->saveThread($post,!$minorChange);
+				saveForumPost($threadManager, $post, !$minorChange, $firstPost && isset($_POST['deletePoll']));
 
 				if (isset($_POST['nVisibility'])) {
 					foreach ($_POST['nVisibility'] as $rollID => $nVisibility) {
