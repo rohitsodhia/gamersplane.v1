@@ -1,29 +1,13 @@
-$(function () {
-	function setupOrderedList($list, type) {
-		function refresh() {
-			var $rows = $list.children('.' + type);
-			$rows.each(function (index) {
-				var $row = $(this);
-				if (!$row.children('.ffgControls').length) {
-					var $controls = $('<span class="ffgControls"></span>');
-					if (type === 'talent') {
-						$row.find('.talent_notesLink').remove();
-						$('<button type="button" class="ffgControl ffgNotes" title="Talent notes" aria-label="Talent notes" aria-expanded="false"><i class="ra ra-quill-ink" aria-hidden="true"></i></button>').appendTo($controls);
-					}
-					['up', 'down', 'delete'].forEach(function (action) {
-						var label = action === 'delete' ? 'Delete ' + type : 'Move ' + type + ' ' + action;
-						$('<button type="button" class="ffgControl"></button>').attr({ 'data-action': action, title: label, 'aria-label': label })
-							.append($('<span aria-hidden="true" class="sprite"></span>').addClass(action === 'delete' ? 'cross' : action + 'Arrow')).appendTo($controls);
-					});
-					if (type === 'weapon') $row.find('a.remove').parent().remove();
-					else $row.find('.' + type + '_remove').remove();
-					$row.append($controls);
-				}
-				$row.find('[data-action="up"]').prop('disabled', index === 0);
-				$row.find('[data-action="down"]').prop('disabled', index === $rows.length - 1);
-			});
-		}
-		$list.on('click', '.ffgControl', function (e) {
+$(function() {
+	$('#skills').on('click', '.skill_remove', function (e) {
+		e.preventDefault();
+		$(this).closest('.skill').remove();
+	});
+
+	if ($('#talents').length) {
+		var nextTalentCount = 1;
+
+		$('#talents').on('click', '.talent_remove', function (e) {
 			e.preventDefault();
 			var $button = $(this), $row = $button.closest('.' + type), action = $button.attr('data-action');
 			if ($button.hasClass('ffgNotes')) {
