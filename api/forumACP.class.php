@@ -209,7 +209,12 @@ class forumACP
 			displayJSON(['failed' => true, 'errors' => ['noPermissions']]);
 		}
 
-		$forum->deleteForum();
+		try { $forum->deleteForum(); }
+		catch (Throwable $error) {
+			if (Forum::isLockConflict($error)) displayJSON(['failed' => true, 'errors' => ['forumBusy']]);
+			if ($error instanceof LogicException && $error->getMessage() === 'This forum is protected from deletion') displayJSON(['failed' => true, 'errors' => ['protectedForum']]);
+			throw $error;
+		}
 		displayJSON(['success' => true]);
 	}
 
@@ -228,19 +233,33 @@ class forumACP
 			displayJSON(['failed' => true, 'errors' => ['noPermissions']]);
 		}
 
-		$depth = $forum->depth + 1;
-		$addForum = $mysql->prepare("INSERT INTO forums (title, parentID, depth, `order`, gameID) VALUES (:title, {$parentID}, {$depth}, :order, " . ($forum->isGameForum() ? $forum->gameID : 'NULL') . ')');
-		$addForum->bindValue(':title', sanitizeString($name));
-		$addForum->bindValue(':order', intval($forum->childCount) + 1);
-		$addForum->execute();
-		$forumID = (int) $mysql->lastInsertId();
-		$mysql->query("INSERT INTO forums_permissions_general (forumID) VALUES ({$forumID})");
+		$mysql->beginTransaction();
+		try {
+			$exists = $mysql->query("SELECT forumID FROM forums WHERE forumID = {$parentID} FOR UPDATE")->fetchColumn();
+			if ($exists === false) {
+				$mysql->rollBack();
+				displayJSON(['failed' => true, 'errors' => ['noPermissions']]);
+			}
+			$depth = $forum->depth + 1;
+			$newOrder = (int)$mysql->query("SELECT COUNT(*) FROM forums WHERE parentID = {$parentID}")->fetchColumn() + 1;
+			$addForum = $mysql->prepare("INSERT INTO forums (title, parentID, depth, `order`, gameID) VALUES (:title, {$parentID}, {$depth}, :order, " . ($forum->isGameForum() ? $forum->gameID : 'NULL') . ')');
+			$addForum->bindValue(':title', sanitizeString($name));
+			$addForum->bindValue(':order', $newOrder);
+			$addForum->execute();
+			$forumID = (int) $mysql->lastInsertId();
+			$mysql->query("INSERT INTO forums_permissions_general (forumID) VALUES ({$forumID})");
+			$mysql->commit();
+		} catch (Throwable $error) {
+			if ($mysql->inTransaction()) $mysql->rollBack();
+			if (Forum::isLockConflict($error)) displayJSON(['failed' => true, 'errors' => ['forumBusy']]);
+			throw $error;
+		}
 
 		displayJSON([
 			'success' => true,
 			'forum' => [
 				'forumID' => $forumID,
-				'order' => $forum->childCount + 1,
+				'order' => $newOrder,
 				'type' => 'f',
 				'title' => $name
 			]
@@ -410,11 +429,18 @@ class forumACP
 			['noPermissions']]);
 		}
 
+		$mysql->beginTransaction();
+		try {
+		if ($mysql->query("SELECT forumID FROM forums WHERE forumID = {$forumID} FOR UPDATE")->fetchColumn() === false) {
+			$mysql->rollBack(); displayJSON(['failed' => true, 'errors' => ['noPermissions']]);
+		}
 		if ($type == 'general' && $forum->isGameForum()) {
 			$create = $mysql->query("INSERT INTO forums_permissions_general SET forumID = {$forumID}");
 		} elseif ($type == 'group' || $type == 'user') {
 			$create = $mysql->query("INSERT INTO forums_permissions_{$type}s SET forumID = {$forumID}, {$type}ID = {$typeID}");
 		}
+		$mysql->commit();
+		} catch (Throwable $error) { if ($mysql->inTransaction()) $mysql->rollBack(); if (Forum::isLockConflict($error)) displayJSON(['failed' => true, 'errors' => ['forumBusy']]); throw $error; }
 
 		if ($create->rowCount()) {
 			$newPermission = ['type' => $type];

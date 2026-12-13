@@ -10,6 +10,8 @@
 		protected $defenses = ['melee' => 0, 'ranged' => 0, 'soak' => 0];
 		protected $hp = ['maxStrain' => 0, 'currentStrain' => 0, 'maxWounds' => 0, 'currentWounds' => 0];
 		protected $weapons = [];
+		protected $skills = [];
+		protected $talents = [];
 		protected $motivations = '';
 		protected $obligations = '';
 
@@ -122,6 +124,9 @@
 		}
 
 		static public function skillEditFormat($key = 1, $skillInfo = null) {
+			if ($skillInfo == null) {
+				$skillInfo = ['name' => '', 'stat' => 'bra', 'rank' => '', 'career' => false];
+			}
 ?>
 							<div id="skill_<?=$key?>" class="skill tr clearfix">
 								<input type="text" name="skills[<?=$key?>][name]" value="<?=$skillInfo['name']?>" class="skill_name medText">
@@ -138,7 +143,7 @@
 		}
 
 		public function showSkillsEdit() {
-			if (sizeof($this->skills)) {
+			if (!empty($this->skills)) {
 				foreach ($this->skills as $key => $skill) {
 					$this->skillEditFormat($key + 1, $skill);
 				}
@@ -152,7 +157,7 @@
 				foreach ($this->skills as $skill) {
 ?>
 						<div id="skill_<?=$skill['skillID']?>" class="skill tr clearfix">
-							<span class="skill_name medText"><?=mb_convert_case($skill['name'], MB_CASE_TITLE)?></span>
+							<span class="skill_name medText"><?=$skill['name']?></span>
 							<span class="skill_stat alignCenter shortNum lrBuffer"><?=ucwords($skill['stat'])?></span>
 							<span class="skill_rank alignCenter shortNum lrBuffer"><?=$skill['rank']?></span>
 							<span class="skill_career alignCenter shortNum lrBuffer"><?=$skill['career']?'<div class="sprite check"></div>':''?></span>
@@ -190,7 +195,7 @@
 		}
 
 		public function showTalentsEdit() {
-			if (sizeof($this->talents)) {
+			if (!empty($this->talents)) {
 				foreach ($this->talents as $key => $talent) {
 					$this->talentEditFormat($key + 1, $talent);
 				}
@@ -374,21 +379,21 @@
 				}
 
 				$this->clearVar('skills');
-				if ($data['skills'] && sizeof($data['skills'])) {
+				if (!empty($data['skills'])) {
 					foreach ($data['skills'] as $skillInfo) {
 						$this->addSkill($skillInfo);
 					}
 				}
 
 				$this->clearVar('talents');
-				if ($data['talents'] && sizeof($data['talents'])) {
+				if (!empty($data['talents'])) {
 					foreach ($data['talents'] as $talentInfo) {
 						$this->addTalent($talentInfo);
 					}
 				}
 
 				$this->clearVar('weapons');
-				foreach ($data['weapons'] as $weapon) {
+				foreach (($data['weapons'] ?? []) as $weapon) {
 					$this->addWeapon($weapon);
 				}
 
