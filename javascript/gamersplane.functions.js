@@ -233,6 +233,35 @@ function sumRow() {
 	});
 }
 
+function proxyImgurImageUrl(url) {
+	if (typeof IMGUR_PROXY_ENABLED === 'undefined' || !IMGUR_PROXY_ENABLED || typeof url !== 'string') return url;
+	try {
+		var parsed = new URL(url);
+		if (/^https?:\/\/i\.imgur\.com(?:[/?#]|$)/i.test(url) &&
+			(parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
+			parsed.hostname.toLowerCase() === 'i.imgur.com' &&
+			!parsed.username && !parsed.password && !parsed.port) {
+			return 'https://proxy.duckduckgo.com/iu/?u=' + encodeURIComponent(url).replace(/[!'()*]/g, function (character) {
+				return '%' + character.charCodeAt(0).toString(16).toUpperCase();
+			});
+		}
+	} catch (error) {
+		return url;
+	}
+	return url;
+}
+
+function proxyImgurImagesInHtml(html) {
+	if (typeof IMGUR_PROXY_ENABLED === 'undefined' || !IMGUR_PROXY_ENABLED || typeof html !== 'string') return html;
+	return html.replace(/<img\b(?:"[^"]*"|'[^']*'|[^'">])*>/gi, function (tag) {
+		return tag.replace(/(\s+src\s*=\s*)(["'])(.*?)\2/i, function (attribute, prefix, quote, value) {
+			var url = value.replace(/&(?:amp|#0*38|#x0*26);/gi, '&');
+			var proxied = proxyImgurImageUrl(url);
+			return proxied === url ? attribute : prefix + quote + proxied + quote;
+		});
+	});
+}
+
 // load custom game logo and apply styles
 var applyPageStyle=function(styleText)
 {
@@ -244,13 +273,13 @@ var applyPageStyle=function(styleText)
 				if(styleObj.background){
 					var bodyEle=$('body').addClass('style-background');
 					var contentEle=$('#content');
-					(!styleObj.background.image)||(contentEle.css({'background-image':'url('+styleObj.background.image+')'}));
+					(!styleObj.background.image)||(contentEle.css({'background-image':'url('+proxyImgurImageUrl(styleObj.background.image)+')'}));
 					(!styleObj.background.color)||(contentEle.css({'background-color':styleObj.background.color}));
 					(!styleObj.background.position)||(contentEle.css({'background-position':styleObj.background.position}));
 					(!styleObj.background.size)||(contentEle.css({'background-size':styleObj.background.size}));
 				}
 				if(styleObj.logo){
-					$('#charSheetLogo img').on('load',function(){$(this).parent().show();}).attr('src',styleObj.logo);
+					$('#charSheetLogo img').on('load',function(){$(this).parent().show();}).attr('src',proxyImgurImageUrl(styleObj.logo));
 				}
 			}
 			}catch(e){

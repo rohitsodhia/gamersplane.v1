@@ -21,7 +21,10 @@ controllers.controller('pmSend', function ($scope, $cookies, $http, $compile) {
 			$scope.username = data.pm.sender.username;
 			$scope.title = (data.pm.title.substring(0, 3) == 'Re:' ? '' : 'Re: ') + data.pm.title;
 			$scope.hasHistory = true;
-			$scope.history = data.pm.history;
+			$scope.history = data.pm.history || [];
+			$scope.history.forEach(function (pm) {
+				pm.message = proxyImgurImagesInHtml(pm.message);
+			});
 		});
 	}
 	$scope.title = '';
