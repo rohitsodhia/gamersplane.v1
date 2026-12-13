@@ -154,9 +154,9 @@
 
 		public function displaySkills() {
 			if ($this->skills) {
-				foreach ($this->skills as $skill) {
+				foreach ($this->skills as $key => $skill) {
 ?>
-						<div id="skill_<?=$skill['skillID']?>" class="skill tr clearfix">
+						<div id="skill_<?=$skill['skillID'] ?? ($key + 1)?>" class="skill tr clearfix">
 							<span class="skill_name medText"><?=$skill['name']?></span>
 							<span class="skill_stat alignCenter shortNum lrBuffer"><?=ucwords($skill['stat'])?></span>
 							<span class="skill_rank alignCenter shortNum lrBuffer"><?=$skill['rank']?></span>
@@ -175,7 +175,7 @@
 				$skill['name'] = sanitizeString($skill['name']);
 				$skill['stat'] = sanitizeString($skill['stat']);
 				$skill['rank'] = intval($skill['rank']);
-				$skill['career'] = $skill['career']?true:false;
+				$skill['career'] = !empty($skill['career']);
 				$this->skills[] = $skill;
 			}
 		}
@@ -257,6 +257,7 @@
 			if (!is_array($weaponInfo) || sizeof($weaponInfo) == 0) {
 				$weaponInfo = [];
 			}
+			$weaponInfo += array_fill_keys(['name', 'skill', 'damage', 'range', 'critical', 'notes'], '');
 ?>
 							<div class="weapon">
 								<div class="tr labelTR">
