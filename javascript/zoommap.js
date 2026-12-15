@@ -2,6 +2,11 @@ jQuery.fn.zoommap = function (){
     $('.zoommap',this).each(function(){
         var pThis=$(this);
         var imgUrl=pThis.data('mapimage')
+        var zoomAttribute = pThis.attr('data-initial-zoom');
+        var requestedZoom = zoomAttribute ? Number(zoomAttribute) : NaN;
+        var initialZoom = Number.isInteger(requestedZoom) && requestedZoom >= -5 && requestedZoom <= 5
+            ? requestedZoom
+            : null;
         var userMapImg = new Image();
 
         userMapImg.onload = function(){
@@ -39,7 +44,7 @@ jQuery.fn.zoommap = function (){
                         }
 
                         if(!setInitialZoom){
-                            map.setView([height-y,x],-1);
+                            map.setView([height-y,x], initialZoom ?? -1);
                             setInitialZoom=true;
                         }
                     }
@@ -47,7 +52,7 @@ jQuery.fn.zoommap = function (){
             }
 
             if(!setInitialZoom){
-                map.setView([height/2,width/2],-2);
+                map.setView([height/2,width/2], initialZoom ?? -2);
             }
         }
         userMapImg.src = imgUrl;
