@@ -191,7 +191,7 @@ $(function () {
                 } else {
                     var val=$.trim(pThis.text());
                     if(val=='' || isNaN(val)){
-                        variables[pThis.data('varname')]="'"+val.replace("'","\\'")+"'";
+                        variables[pThis.data('varname')]=JSON.stringify(val);
                     }else{
                         variables[pThis.data('varname')]=val;
                     }
