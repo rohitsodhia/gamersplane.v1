@@ -36,7 +36,7 @@
 <?	} ?>
 					</div>
 					<input id="talent" type="text" name="talent" value="<?=$this->getTalent()?>" class="medText lrBuffer alignLeft">
-					<input id="specialty" type="text" name="specialty" value="<?=$this->getSpecialty?>" class="medText lrBuffer alignLeft">
+					<input id="specialty" type="text" name="specialty" value="<?=htmlspecialchars($this->getSpecialty(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false)?>" class="medText lrBuffer alignLeft">
 				</div>
 				
 				<div class="clearfix">
