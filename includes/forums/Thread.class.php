@@ -139,7 +139,7 @@
 
 			$draws = $mysql->query("SELECT postID, drawID, deckID, type, cardsDrawn, reveals, reason FROM deckDraws WHERE postID IN (".implode(',', array_keys($this->posts)).") ORDER BY drawID");
 			foreach ($draws as $drawInfo)
-				$this->posts[$drawInfo['postID']]->addDraw($drawInfo['deckID'], $drawInfo);
+				$this->posts[$drawInfo['postID']]->loadDraw($drawInfo);
 
 			return $this->posts;
 		}
