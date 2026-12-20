@@ -47,6 +47,17 @@ foreach ([
     }
 }
 
+$npcList = "[npcs=Friends]\nTown Guide | " . $url . " \t\nScout|https://other.test/b.png\n[/npcs]";
+foreach ([true, false] as $enabled) {
+    $html = BBCode2Html($npcList, $enabled);
+    $source = $enabled ? $proxied : $url;
+    if (strpos($html, "data-avatar='$url' src='$source'") === false ||
+        strpos($html, "class='npcList_itemName'>Town Guide</div>") === false) {
+        fwrite(STDERR, "NPC list whitespace handling failed with proxy " . ($enabled ? 'on' : 'off') . ".\n");
+        exit(1);
+    }
+}
+
 $otfbm = 'https://otfbm.io/26x14/@c60?bg=' . rawurlencode($url);
 $proxiedMap = 'https://otfbm.io/26x14/@c60?bg=' . rawurlencode($proxied);
 if (strpos(BBCode2Html('[map]' . $otfbm . '[/map]', true), $proxiedMap) === false ||
