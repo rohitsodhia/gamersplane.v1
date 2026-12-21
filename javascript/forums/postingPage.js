@@ -205,8 +205,8 @@ $(function() {
 				$newRow.find('.reroll input[type="checkbox"]').prop('checked',true)	;
 			}
 
-			$newRow.find('input[type="checkbox"]').prettyCheckbox();
-			$newRow.find('select').prettySelect();
+			$newRow.find('input[type="checkbox"]:not(.notPretty)').prettyCheckbox();
+			$newRow.find('select:not(.notPretty)').prettySelect();
 			$newRow.appendTo($newRolls);
 		});
 	});
