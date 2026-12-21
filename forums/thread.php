@@ -419,6 +419,7 @@
 								<option value="starwarsffg">Star Wars FFG</option>
 								<option value="fate">Fate</option>
 								<option value="fengshui">Feng Shui</option>
+								<option value="tor">The One Ring 2e</option>
 							</select>
 							<button type="submit" class="fancyButton">Add</button>
 						</div>
