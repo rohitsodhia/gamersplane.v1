@@ -81,6 +81,12 @@
 			return $this->forumManager->getForumProperty($this->thread->forumID, 'permissions'.($permission != null?"[{$permission}]":''));
 		}
 
+		public function canReply() {
+			global $currentUser;
+			return $currentUser->userID && $this->getPermissions('write')
+				&& (!$this->getThreadProperty('states[locked]') || $this->getPermissions('moderate'));
+		}
+
 		public function getThreadLastRead() {
 			if ($this->forumManager->maxRead($this->thread->forumID) > $this->getThreadProperty('lastRead'))
 				return $this->forumManager->maxRead($this->thread->forumID);
@@ -205,8 +211,11 @@
 				if ($forum === false) throw new ForumWriteConflict('Forum no longer exists');
 				if ($this->threadID !== null) {
 					$threadID = (int)$this->threadID;
-					$actualForum = $mysql->query("SELECT forumID FROM threads WHERE threadID = {$threadID} FOR UPDATE")->fetchColumn();
-					if ($actualForum === false || (int)$actualForum !== $forumID) throw new ForumWriteConflict('Thread no longer exists in this forum');
+					$stored = $mysql->query("SELECT forumID, locked FROM threads WHERE threadID = {$threadID} FOR UPDATE")->fetch(PDO::FETCH_ASSOC);
+					if (!$stored || (int)$stored['forumID'] !== $forumID) throw new ForumWriteConflict('Thread no longer exists in this forum');
+					if (!$post->getPostID() && (bool)$stored['locked'] !== (bool)$this->thread->getStates('locked')) {
+						throw new ForumWriteConflict('Thread lock changed while replying');
+					}
 				}
 			$newPost = !($post->getPostID());
 			if (!$newPost) {

@@ -29,7 +29,10 @@
 			$threadID = intval($_POST['threadID']);
 			$threadManager = new ThreadManager($threadID);
 			if (!$threadManager->thread) forumPostUnavailable();
-			if (!$threadManager->getPermissions('write') || ($locked && $threadManager->getPermissions('moderate'))) { header('Location: /forums/'.$forumID.'/'); exit; }
+			if (!$threadManager->canReply()) {
+				header('Location: /forums/thread/'.$threadID.'/');
+				exit;
+			}
 		}
 
 		$minorChange=false;

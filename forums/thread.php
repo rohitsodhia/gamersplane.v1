@@ -354,11 +354,7 @@
 		</div>
 
 <?php
-	if (
-		($threadManager->getPermissions('write') && $currentUser->userID != 0 && !$threadManager->getThreadProperty('states[locked]')) ||
-		$threadManager->getPermissions('moderate')
-	) {
-		$currentChar = null;
+	if ($threadManager->canReply()) {
 		$characters = [];
 		$playerCharacters = [];
 		if ($gameID) {
