@@ -416,7 +416,8 @@ function BBCode2Html($text, $proxyImgurImages = null) {
 			$mapLink=preg_replace('/^[\s]*(--).*?$/ms', '',$matches[1]); 	//remove -- comments
 			$mapLink=preg_replace('/\s+/', '',$mapLink);					//remove spaces
 			$mapParts = parse_url($mapLink);
-			if ($proxyImgurImages && is_array($mapParts)
+			// OtFBM fetches the background itself, independently of the viewer's image preference.
+			if (getenv('IMGUR_PROXY_PROVIDER') === 'duckduckgo' && is_array($mapParts)
 				&& isset($mapParts['scheme'], $mapParts['host'])
 				&& in_array(strtolower($mapParts['scheme']), ['http', 'https'], true)
 				&& strtolower($mapParts['host']) === 'otfbm.io'
