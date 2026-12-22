@@ -1,6 +1,6 @@
 <?
 	class RollFactory {
-		private static $systemMap = array('basic' => 'Basic', 'starwarsffg' => 'StarWarsFFG', 'fate' => 'Fate', 'fengshui' => 'FengShui');
+		private static $systemMap = array('basic' => 'Basic', 'starwarsffg' => 'StarWarsFFG', 'fate' => 'Fate', 'fengshui' => 'FengShui', 'tor' => 'Tor');
 
 		private function __construct() { }
 

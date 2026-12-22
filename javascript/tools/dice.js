@@ -13,6 +13,15 @@ $(function() {
 	});
 
 	$diceSpace = $('#diceSpace');
+	$('#torRoller').on('submit', function (event) {
+		event.preventDefault();
+		var form = $(this);
+		$.post(form.attr('action'), form.serialize(), function (data) {
+			$diceSpace.find('.newestRolls').removeClass('newestRolls');
+			$(data).addClass('newestRolls').prependTo($diceSpace).slideDown(400);
+			$diceSpace.scrollTop(0);
+		});
+	});
 	$('#basic_customDice').append('<input type="hidden" name="modal" value="1">').ajaxForm({
 		beforeSubmit: function (data) {
 			$.each(data, function (index, element) {

@@ -1,0 +1,93 @@
+.torRoll {
+	.torSummary { font-size: .9em; }
+	.torGroup, .torPool {
+		display: flex;
+		align-items: center;
+		gap: 3px;
+	}
+	.torPool {
+		flex-wrap: wrap;
+		margin: 7px 0;
+		color: #872719;
+	}
+	.torGroup {
+		padding-right: 7px;
+		margin-right: 4px;
+		border-right: 1px solid #ad9772;
+	}
+	.torGroup:only-child { border: 0; }
+	.torDie {
+		position: relative;
+		display: inline-flex;
+		width: 30px;
+		height: 30px;
+		filter: drop-shadow(0 2px 1px rgba(35,18,4,.25));
+	}
+	.torFeat { width: 36px; height: 36px; }
+	svg {
+		width: 100%;
+		height: 100%;
+		fill: currentColor;
+	}
+	text { font-family: Georgia, serif; font-weight: bold; }
+	.torBody { fill: #fff6df; stroke: #ad9169; stroke-width: 1.7; }
+	.torEdge { stroke: currentColor; stroke-opacity: .54; fill: none; }
+	.torOutline { stroke: currentColor; stroke-width: 1.5; fill: none; }
+	.torDark {
+		color: #ffca73;
+		.torBody { fill: #25231f; stroke: #13110f; }
+	}
+	.torIgnored {
+		svg { opacity: .54; }
+		small {
+			position: absolute;
+			right: 0;
+			bottom: -5px;
+			font: bold 10px/12px sans-serif;
+			border-radius: 3px;
+			background: #453d35;
+			color: white;
+			padding: 0 4px;
+		}
+	}
+	.torOutcome { font-size: .95em; margin-top: 9px; }
+}
+
+#torRoller .torControls, #newRolls .torRow .torControls {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 12px;
+	align-items: flex-end;
+	text-align: left;
+	label {
+		display: flex;
+		flex-direction: column;
+		gap: 3px;
+		font-size: .95rem;
+	}
+	.torReason { flex: 1 1 10em; min-width: 0; }
+	input, select {
+		box-sizing: border-box;
+		max-width: 100%;
+		margin: 0;
+		font: inherit;
+	}
+	input:not([type=checkbox]), select {
+		padding: 4px;
+		height: 32px;
+		background: white;
+		color: #30261e;
+		border: 1px solid #a49787;
+		border-radius: 3px;
+	}
+	input[type=number] { width: 7em; }
+	.torWeary { flex-direction: row; align-items: center; min-height: 32px; }
+	input[type=checkbox] { width: 17px; height: 17px; }
+}
+#torRoller .rollWrapper { margin-top: .6em; }
+@media (max-width: 660px) {
+	#newRolls .newRoll.torRow .torControls {
+		flex-direction: row;
+		.torReason { flex-basis: 100%; }
+	}
+}
