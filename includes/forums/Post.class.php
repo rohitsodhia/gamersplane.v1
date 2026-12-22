@@ -254,13 +254,21 @@
 
 		public static function extractPostingNpc($text){
 			$text=preg_replace('/\[code\](.*?)\[\/code\]/ms', "", $text);
-			preg_match_all('/\[npc=\"?(.*?)\"?\](.*?)\[\/npc\]/ms', $text, $matches, PREG_SET_ORDER);
-
-			if ($matches && count($matches)==1) {
-				return array('name' => $matches[0][1],'avatar'=>$matches[0][2]);
+			// Only NPCs outside quotes determine the poster. Keep quoted NPCs in the message.
+			preg_match_all('/\[quote(?:="?[^"\]]+"?)?\]|\[\/quote\]|\[npc="?(.*?)"?\](.*?)\[\/npc\]/s', $text, $tags, PREG_SET_ORDER);
+			$depth = 0;
+			$npc = null;
+			foreach ($tags as $tag) {
+				if ($tag[0] === '[/quote]') {
+					$depth = max(0, $depth - 1);
+				} elseif (!isset($tag[1])) {
+					$depth++;
+				} elseif ($depth === 0) {
+					if ($npc !== null) return null;
+					$npc = ['name' => $tag[1], 'avatar' => $tag[2]];
+				}
 			}
-
-			return null;
+			return $npc;
 		}
 
 		public function getPollResults($public){
