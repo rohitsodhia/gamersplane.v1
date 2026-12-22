@@ -358,6 +358,7 @@
 		($threadManager->getPermissions('write') && $currentUser->userID != 0 && !$threadManager->getThreadProperty('states[locked]')) ||
 		$threadManager->getPermissions('moderate')
 	) {
+		$currentChar = null;
 		$characters = [];
 		$playerCharacters = [];
 		if ($gameID) {
