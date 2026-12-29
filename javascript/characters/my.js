@@ -2,6 +2,7 @@ app.controller('myCharacters', ['$scope', '$http', '$sce', '$timeout', '$filter'
 	$scope.characters = [];
 	$scope.library = [];
 	$scope.systems = [];
+	$scope.loadingSystems = true;
 	$scope.charTypes = ['PC', 'NPC', 'Mob'];
 	$scope.newChar = { 'label': '', 'system': '', 'charType': '' };
 	$scope.editing = {
@@ -24,11 +25,21 @@ app.controller('myCharacters', ['$scope', '$http', '$sce', '$timeout', '$filter'
 			$scope.library = typeof data.library != 'undefined' ? data.library : null;
 			$scope.pagination.numItems = $scope.characters.length;
 		});
-		SystemsService.get().then(function (data) {
-			for (var key in data.systems)
-				if (data.systems[key].has_char_sheet)
-					$scope.systems.push({ 'value': data.systems[key].id, 'display': data.systems[key].name });
-		});
+		$scope.loadSystems = function () {
+			$scope.loadingSystems = true;
+			$scope.systems = [];
+			return SystemsService.get().then(function (data) {
+				if (!data || !Array.isArray(data.systems)) return;
+				data.systems.forEach(function (system) {
+					if (system && system.has_char_sheet && system.id && system.name) {
+						$scope.systems.push({ value: system.id, display: system.name });
+					}
+				});
+			}, angular.noop).finally(function () {
+				$scope.loadingSystems = false;
+			});
+		};
+		$scope.loadSystems();
 
 		$scope.editBasic = function (character) {
 			$scope.editing.characterID = character.characterID;
@@ -99,21 +110,44 @@ app.controller('myCharacters', ['$scope', '$http', '$sce', '$timeout', '$filter'
 		};
 
 		$scope.setSystem = function (search, system) {
-			$scope.newChar.system = system;
+			// Clearing the combobox can leave its previous ID behind.
+			$scope.newChar.system = $scope.systems.some(function (option) {
+				return option.value === system && decodeHTML(option.display).toLowerCase() === (search || '').toLowerCase();
+			}) ? system : '';
 		};
 		$scope.createChar = function () {
-			$scope.$emit('pageLoading');
+			if ($scope.creating || $scope.loadingSystems || !$scope.systems.length) return;
 			var data = copyObject($scope.newChar);
 			data.label = data.label.trim();
-			if (data.label.length === 0) {
+			if (!data.label) {
+				$scope.createError = 'Enter a character label.';
 				return;
 			}
-			data.system = data.system;
-			data.charType = data.charType;
-			CharactersService.new(data).then(function (data) {
-				if (data.success) {
-					window.location.href = '/characters/' + data.system + '/' + data.characterID + '/edit/';
+			if (!data.system) {
+				$scope.createError = 'Choose a system from the list.';
+				return;
+			}
+			$scope.createError = '';
+			$scope.creating = true;
+			function creationFailed(response) {
+				var errors = response && Array.isArray(response.errors) ? response.errors : [];
+				if (errors.indexOf('invalidLabel') !== -1) {
+					$scope.createError = 'Enter a different character label.';
+				} else if (errors.indexOf('invalidSystem') !== -1) {
+					$scope.createError = 'Choose a valid system from the list.';
+				} else {
+					$scope.createError = 'Could not confirm character creation. Check My Characters before trying again.';
 				}
+				$scope.creating = false;
+			}
+			return CharactersService.new(data).then(function (result) {
+				if (result && result.success && result.system && result.characterID) {
+					window.location.href = '/characters/' + result.system + '/' + result.characterID + '/edit/';
+				} else {
+					creationFailed(result);
+				}
+			}, function (response) {
+				creationFailed(response && response.data);
 			});
 		};
 
