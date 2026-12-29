@@ -338,9 +338,9 @@
 							<label class="shortText alignCenter lrBuffer">Dam Resist</label>
 						</div>
 						<div class="tr armor_firstRow">
-							<span class="armor_name medText lrBuffer"><?=$armorInfo['name']?></span>
-							<span class="armors_reduction shortText lrBuffer alignCenter"><?=$armorInfo['reduct']?></span>
-							<span class="armor_resist shortText lrBuffer alignCenter"><?=$armorInfo['resist']?></span>
+							<span class="armor_name medText lrBuffer"><?=$armor['name'] ?? ''?></span>
+							<span class="armors_reduction shortText lrBuffer alignCenter"><?=$armor['reduction'] ?? $armor['reduct'] ?? ''?></span>
+							<span class="armor_resist shortText lrBuffer alignCenter"><?=$armor['resist'] ?? ''?></span>
 						</div>
 						<div class="tr labelTR armor_secondRow">
 							<label class="shortText alignCenter">Def Pen</label>
@@ -349,16 +349,16 @@
 							<label class="shortText alignCenter">Notice/Search DC</label>
 						</div>
 						<div class="tr armor_secondRow">
-							<span class="armor_penalty shortText alignCenter"><?=$armorInfo['penalty']?></span>
-							<span class="armor_check shortText alignCenter"><?=$armorInfo['check']?></span>
-							<span class="armor_speed shortText alignCenter"><?=$armorInfo['speed']?></span>
-							<span class="armor_dc shortText alignCenter"><?=$armorInfo['dc']?></span>
+							<span class="armor_penalty shortText alignCenter"><?=$armor['penalty'] ?? ''?></span>
+							<span class="armor_check shortText alignCenter"><?=$armor['check'] ?? ''?></span>
+							<span class="armor_speed shortText alignCenter"><?=$armor['speed'] ?? ''?></span>
+							<span class="armor_dc shortText alignCenter"><?=$armor['dc'] ?? ''?></span>
 						</div>
 						<div class="tr labelTR">
 							<label class="lrBuffer">Notes</label>
 						</div>
 						<div class="tr">
-							<span class="armor_notes lrBuffer"><?=$armor['notes']?></span>
+							<span class="armor_notes lrBuffer"><?=$armor['notes'] ?? ''?></span>
 						</div>
 					</div>
 <?
