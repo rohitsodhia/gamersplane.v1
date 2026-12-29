@@ -3,6 +3,9 @@
 	$noChar = true;
 
 	define('SYSTEM', $pathOptions[0]);
+	if (SYSTEM === 'starwarsffg' && isset($_POST['ffgSection'])) {
+		require __DIR__ . '/starwarsffg/sectionAction.php';
+	}
 	if ($systems->verifySystem(SYSTEM)) {
 		require_once(FILEROOT . "/includes/packages/" . SYSTEM . "Character.package.php");
 		$charClass = Systems::systemClassName(SYSTEM) . 'Character';
@@ -29,6 +32,9 @@
 					}
 					$favorited = (bool) $mysql->query("SELECT COUNT(*) FROM characterLibrary_favorites WHERE userID = {$currentUser->userID} AND characterID = {$characterID} LIMIT 1")->fetchColumn();
 					$addJSFiles[] = 'characters/_sheet.js';
+					if (SYSTEM === 'starwarsffg' && $charPermissions === 'edit' && (int) $currentUser->userID > 0) {
+						$addJSFiles[] = 'characters/starwarsffg/rows.js';
+					}
 					if (file_exists(FILEROOT . '/javascript/characters/' . SYSTEM . '/sheet.js')) {
 						$addJSFiles[] = 'characters/' . SYSTEM . '/sheet.js';
 					}
@@ -38,7 +44,7 @@
 	} else { header('Location: /404/'); exit; }
 ?>
 <?php
-	if (SYSTEM == 'custom') { $responsivePage = true; }
+	if (in_array(SYSTEM, ['custom', 'starwarsffg'])) { $responsivePage = true; }
 
 	require_once(FILEROOT.'/header.php'); ?>
 <?php	if (!$noChar) { ?>

@@ -10,6 +10,7 @@
 		protected $defenses = ['melee' => 0, 'ranged' => 0, 'soak' => 0];
 		protected $hp = ['maxStrain' => 0, 'currentStrain' => 0, 'maxWounds' => 0, 'currentWounds' => 0];
 		protected $weapons = [];
+		protected $items = '';
 		protected $skills = [];
 		protected $talents = [];
 		protected $motivations = '';
@@ -127,16 +128,17 @@
 			if ($skillInfo == null) {
 				$skillInfo = ['name' => '', 'stat' => 'bra', 'rank' => '', 'career' => false];
 			}
+			$skillInfo['rank'] = htmlspecialchars($skillInfo['rank'] ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false);
 ?>
 							<div id="skill_<?=$key?>" class="skill tr clearfix">
-								<input type="text" name="skills[<?=$key?>][name]" value="<?=$skillInfo['name']?>" class="skill_name medText">
+								<input type="text" name="skills[<?=$key?>][name]" value="<?=htmlspecialchars($skillInfo['name'] ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false)?>" class="skill_name medText">
 								<span class="skill_stat"><select name="skills[<?=$key?>][stat]">
 <?	foreach (starwarsffg_consts::getStatNames() as $short => $stat) { ?>
 									<option value="<?=$short?>"<?=$skillInfo['stat'] == $short?' selected="selected"':''?>><?=$stat?></option>
 <?	} ?>
 								</select></span>
 								<input type="text" name="skills[<?=$key?>][rank]" value="<?=$skillInfo['rank']?>" class="skill_rank shortNum lrBuffer">
-								<span class="skill_career shortNum lrBuffer alignCenter"><input type="checkbox" name="skills[<?=$key?>][career]"<?=$skillInfo['career']?' checked="checked"':''?>></span>
+								<span class="skill_career shortNum lrBuffer alignCenter"><input type="checkbox" name="skills[<?=$key?>][career]"<?=!empty($skillInfo['career'])?' checked="checked"':''?>></span>
 								<a href="" class="skill_remove sprite cross lrBuffer"></a>
 							</div>
 <?
@@ -160,7 +162,7 @@
 							<span class="skill_name medText"><?=$skill['name']?></span>
 							<span class="skill_stat alignCenter shortNum lrBuffer"><?=ucwords($skill['stat'])?></span>
 							<span class="skill_rank alignCenter shortNum lrBuffer"><?=$skill['rank']?></span>
-							<span class="skill_career alignCenter shortNum lrBuffer"><?=$skill['career']?'<div class="sprite check"></div>':''?></span>
+							<span class="skill_career alignCenter shortNum lrBuffer"><?=!empty($skill['career'])?'<div class="sprite check"></div>':''?></span>
 						</div>
 <?
 				}
@@ -186,10 +188,10 @@
 			}
 ?>
 							<div class="talent">
-								<input type="text" name="talents[<?=$key?>][name]" value="<?=$talentInfo['name']?>" class="talent_name placeholder" data-placeholder="Talent Name">
+								<input type="text" name="talents[<?=$key?>][name]" value="<?=htmlspecialchars($talentInfo['name'] ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false)?>" class="talent_name placeholder" data-placeholder="Talent Name">
 								<a href="" class="talent_notesLink">Notes</a>
 								<a href="" class="talent_remove sprite cross"></a>
-								<textarea name="talents[<?=$key?>][notes]"><?=$talentInfo['notes']?></textarea>
+								<textarea name="talents[<?=$key?>][notes]"><?=htmlspecialchars($talentInfo['notes'] ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false)?></textarea>
 							</div>
 <?
 		}
@@ -265,8 +267,8 @@
 									<label class="weapons_skill lrBuffer borderBox shiftRight">Skill</label>
 								</div>
 								<div class="tr weapon_firstRow">
-									<input type="text" name="weapons[<?=$weaponNum?>][name]" value="<?=$weaponInfo['name']?>" class="weapon_name medText lrBuffer">
-									<input type="text" name="weapons[<?=$weaponNum?>][skill]" value="<?=$weaponInfo['skill']?>" class="weapons_skill lrBuffer">
+									<input type="text" name="weapons[<?=$weaponNum?>][name]" value="<?=htmlspecialchars($weaponInfo['name'] ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false)?>" class="weapon_name medText lrBuffer">
+									<input type="text" name="weapons[<?=$weaponNum?>][skill]" value="<?=htmlspecialchars($weaponInfo['skill'] ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false)?>" class="weapons_skill lrBuffer">
 								</div>
 								<div class="tr labelTR weapon_secondRow">
 									<label class="shortText alignCenter lrBuffer">Damage</label>
@@ -274,15 +276,15 @@
 									<label class="shortText alignCenter lrBuffer">Critical</label>
 								</div>
 								<div class="tr weapon_secondRow">
-									<input type="text" name="weapons[<?=$weaponNum?>][damage]" value="<?=$weaponInfo['damage']?>" class="weapon_damage shortText lrBuffer">
-									<input type="text" name="weapons[<?=$weaponNum?>][range]" value="<?=$weaponInfo['range']?>" class="weapon_range shortText lrBuffer">
-									<input type="text" name="weapons[<?=$weaponNum?>][critical]" value="<?=$weaponInfo['critical']?>" class="weapon_crit shortText lrBuffer">
+									<input type="text" name="weapons[<?=$weaponNum?>][damage]" value="<?=htmlspecialchars($weaponInfo['damage'] ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false)?>" class="weapon_damage shortText lrBuffer">
+									<input type="text" name="weapons[<?=$weaponNum?>][range]" value="<?=htmlspecialchars($weaponInfo['range'] ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false)?>" class="weapon_range shortText lrBuffer">
+									<input type="text" name="weapons[<?=$weaponNum?>][critical]" value="<?=htmlspecialchars($weaponInfo['critical'] ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false)?>" class="weapon_crit shortText lrBuffer">
 								</div>
 								<div class="tr labelTR">
 									<label class="lrBuffer shiftRight">Notes</label>
 								</div>
 								<div class="tr">
-									<input type="text" name="weapons[<?=$weaponNum?>][notes]" value="<?=$weaponInfo['notes']?>" class="weapon_notes lrBuffer">
+									<input type="text" name="weapons[<?=$weaponNum?>][notes]" value="<?=htmlspecialchars($weaponInfo['notes'] ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false)?>" class="weapon_notes lrBuffer">
 								</div>
 								<div class="tr alignRight lrBuffer"><a href="" class="remove">[ Remove ]</a></div>
 							</div>

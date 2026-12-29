@@ -219,7 +219,7 @@ input.weapon_notes, .weapon_notes {
 	}
 }
 // FFG editor list controls. Keep header and row columns in sync.
-#page_characterSheet_edit {
+#page_characterSheet_edit, #page_characterSheet .ffgPair {
 	#skills {
 		.skill, .labelTR {
 			position: relative;
@@ -277,7 +277,7 @@ input.weapon_notes, .weapon_notes {
 
 // Stack the FFG editor lists and place controls on their own line on small screens.
 @media (max-width: 1000px) {
-	#page_characterSheet_edit {
+	#page_characterSheet_edit, #page_characterSheet .ffgPair {
 		#skills, #talents, #weapons, #items, #motivations, #obligations {
 			float: none;
 			width: 100%;
@@ -313,5 +313,58 @@ input.weapon_notes, .weapon_notes {
 }
 
 // The responsive stylesheet does not provide the legacy clearfix helper.
-// Contain each FFG section pair so desktop floats cannot escape into later rows.
+// Keep the sheet stats and each pair of sections on separate rows.
+#page_characterSheet #charDetails > .clearfix,
 #page_characterSheet_edit #charDetails > .clearfix { display: flow-root; }
+
+#page_characterSheet_edit #charDetails textarea.hbdMargined {
+	box-sizing: border-box;
+	width: calc(100% - 40px);
+}
+.ffgSection {
+	.headerbar { display: flex; align-items: center; justify-content: space-between; }
+	.ffgEdit {
+		color: inherit;
+		background: transparent;
+		border: 0;
+		padding: 2px 8px;
+		font-size: 1.15em;
+		cursor: pointer;
+		&:hover, &:focus-visible { outline: 2px solid currentColor; }
+		&:disabled { opacity: .5; }
+	}
+	.ffgBody, .ffgError { overflow-wrap: anywhere; }
+	.ffgError { padding: .5em; border-left: 4px solid #c64c2c; }
+}
+.ffgQuickForm {
+	margin: .6em 0;
+	.ffgActions { display: flex; gap: 12px; align-items: center; margin-top: 10px; }
+	.ffgAdd, .ffgCancel { background: none; color: inherit; text-decoration: underline; cursor: pointer; border: 0; padding: 6px; }
+	input, textarea, select { box-sizing: border-box; max-width: 100%; }
+	textarea { resize: vertical; }
+	.skill_stat select { width: 100%; }
+	.labelTR > span { font-size: .9em; }
+	.skill { margin-bottom: .5em; }
+	.weapon_secondRow input { width: 104px; }
+	.weapon_notes { width: 100%; margin: 0; }
+}
+
+@media (max-width: 1000px) {
+	#page_characterSheet {
+		#stats, #defense { float: none; margin-left: 0; max-width: 100%; }
+		#defense .col { float: none; display: inline-block; margin-left: 0; }
+		#charDetails > .tr { display: flex; flex-wrap: wrap; }
+		#charDetails > .tr > * { max-width: 100%; box-sizing: border-box; }
+		.ffgSection { float: none; width: 100% !important; margin: 1em 0; }
+		.ffgEdit { flex: none; min-height: 40px; min-width: 40px; }
+		#obligations .headerbar { font-size: min(6.5vw, 1.8rem); overflow-wrap: anywhere; }
+		.ffgBody .weapon .tr { display: flex; }
+		.ffgBody .weapon .tr > * { flex: 1; min-width: 0; margin: 0; }
+		#skills .ffgBody .tr {
+			display: grid;
+			grid-template-columns: minmax(0,1fr) 48px 42px 56px;
+			&:before, &:after { display: none; }
+			> * { width: auto; margin: 0; min-width: 0; }
+		}
+	}
+}
