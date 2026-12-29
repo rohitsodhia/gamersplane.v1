@@ -304,16 +304,12 @@
 			if ($key == null) {
 				return $this->attackBonus;
 			} elseif ($key == 'total' && $type != null) {
-				$total = 0;
-				foreach ($this->attackBonus as $value) {
-					if (is_array($value) && is_numeric($value->$type)) {
-						$total += $value[$type];
-					} elseif (is_numeric($value[$type])) {
-						$total += $value[$type];
-					}
+				if (!isset($this->attackBonus['stat'][$type])) {
+					return false;
 				}
-				$total += $this->getStatMod($this->attackBonus['stat'][$type], false);
-				return $total;
+				return $this->attackBonus['base']
+					+ $this->attackBonus['misc'][$type]
+					+ $this->getStatMod($this->attackBonus['stat'][$type], false);
 			} elseif (array_key_exists($key, $this->attackBonus)) {
 				if (is_array($this->attackBonus[$key]) && array_key_exists($type, $this->attackBonus[$key])) {
 					return $this->attackBonus[$key][$type];

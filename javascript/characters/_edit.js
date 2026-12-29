@@ -42,8 +42,11 @@ $(function () {
 	$('#content form').on('change', '.abilitySelect', function () {
 		$abilitySelect = $(this);
 		$statMod = $(this).parent().siblings('.abilitySelectMod');
-		$total = $('#' + $abilitySelect.data('totalEle'));
-		oldStat = $abilitySelect.data('statHold');
+		// Older attack rows keep the selection metadata on the modifier span.
+		var $attack = $abilitySelect.closest('#melee, #ranged');
+		if ($attack.length) $statMod = $attack.find('.abilitySelectMod');
+		$total = $attack.length ? $attack.find('.total') : $('#' + $abilitySelect.data('totalEle'));
+		oldStat = $abilitySelect.data('statHold') || $statMod.data('statHold');
 		newStat = $abilitySelect.val();
 		totalVal = parseInt($total.html());
 		if (oldStat != 'n/a') {

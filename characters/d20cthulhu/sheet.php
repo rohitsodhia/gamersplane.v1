@@ -107,7 +107,7 @@
 				</div>
 				<div id="melee" class="tr dataTR">
 					<label class="leftLabel shortText">Melee</label>
-					<span id="meleeTotal" class="shortNum"><?=showSign($this->getAttackBonus('total', 'melee') + $this->getStatMod('str'))?></span>
+					<span id="meleeTotal" class="shortNum"><?=showSign($this->getAttackBonus('total', 'melee'))?></span>
 					<div class="shortNum"><?=showSign($this->getAttackBonus('base'))?></div>
 					<span class="statSelect">
 						<span class="statShort"><?=ucwords($this->getAttackBonus('stat', 'melee'))?></span>
@@ -117,7 +117,7 @@
 				</div>
 				<div id="ranged" class="tr dataTR">
 					<label class="leftLabel shortText">Ranged</label>
-					<span id="rangedTotal" class="shortNum"><?=showSign($this->getAttackBonus('total', 'ranged') + $this->getStatMod('dex'))?></span>
+					<span id="rangedTotal" class="shortNum"><?=showSign($this->getAttackBonus('total', 'ranged'))?></span>
 					<span class="shortNum bab"><?=showSign($this->getAttackBonus('base'))?></span>
 					<span class="statSelect">
 						<span class="statShort"><?=ucwords($this->getAttackBonus('stat', 'ranged'))?></span>
