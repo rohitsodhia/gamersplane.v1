@@ -198,7 +198,7 @@
 					<div>
 						<label for><pretty-radio radio="user.proxyImgurImages" r-value="true"></pretty-radio> Yes</label>
 						<label for><pretty-radio radio="user.proxyImgurImages" r-value="false"></pretty-radio> No</label>
-						<div class="explanation">The configured proxy receives the image URL and your image requests.</div>
+						<div class="explanation">The configured proxy receives the image URL and your image requests. When DuckDuckGo is configured, OtFBM battlemaps use it for Imgur backgrounds even if you select No.</div>
 					</div>
 				</div>
 				<div class="tr submitDiv">
