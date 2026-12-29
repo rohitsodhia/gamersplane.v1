@@ -2,9 +2,12 @@
 	class hellfrostCharacter extends savageworldsCharacter {
 		const SYSTEM = 'hellfrost';
 
+		protected $name = '';
+		protected $notes = '';
+		protected $skills = [];
 		protected $spells = '';
 
-		public function skillEditFormat($key = null, $skillInfo = NULL) {
+		public static function skillEditFormat($key = 1, $skillInfo = null) {
 			if ($key == null) {
 				$key = 1;
 			}
@@ -25,10 +28,8 @@
 		}
 
 		public function showSkillsEdit($unnecssary = null) {
-			if (sizeof($this->skills)) {
-				foreach ($this->skills as $key => $skill) {
-					$this->skillEditFormat($key + 1, $skill);
-				}
+			foreach ($this->skills ?? [] as $key => $skill) {
+				self::skillEditFormat($key + 1, $skill);
 			}
 		}
 
@@ -63,7 +64,7 @@
 		public function save($bypass = false) {
 			$data = $_POST;
 
-			if (!$bypass) {
+			if (!$bypass && isset($data['name'])) {
 				$this->setName($data['name']);
 				foreach ($data['traits'] as $trait => $value) {
 					$this->setTrait($trait, $value);
@@ -73,10 +74,8 @@
 				}
 
 				$this->clearVar('skills');
-				if ($data['skills'] && sizeof($data['skills'])) {
-					foreach ($data['skills'] as $skillInfo) {
-						$this->addSkill($skillInfo);
-					}
+				foreach ($data['skills'] ?? [] as $skillInfo) {
+					$this->addSkill($skillInfo);
 				}
 
 				$this->setEdgesHindrances($data['edge_hind']);
@@ -89,7 +88,8 @@
 				$this->setNotes($data['notes']);
 			}
 
-			parent::save($bypass);
+			// Hellfrost skills are flat. Skip Savage Worlds' trait-grouped form parser.
+			parent::save(true);
 		}
 	}
 ?>
