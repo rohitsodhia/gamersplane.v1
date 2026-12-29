@@ -271,11 +271,35 @@
 			}
 		}
 
+		private const ARMOR_FIELDS = ['name', 'reduction', 'resist', 'penalty', 'check', 'speed', 'dc', 'notes'];
+
+		private static function armorRows($rows, $legacy) {
+			if (!is_array($rows) || !is_array($legacy) || array_diff_key($legacy, $rows)) {
+				throw new InvalidArgumentException('Incomplete armor submission. Reload the editor and try again.');
+			}
+			foreach ($rows as $index => $row) {
+				// Older editors submitted the six middle fields separately at the same index.
+				$extra = $legacy[$index] ?? [];
+				if (!is_array($row) || !is_array($extra) || array_intersect_key($row, $extra)) {
+					throw new InvalidArgumentException('Conflicting armor fields. Reload the editor and try again.');
+				}
+				$row += $extra;
+				foreach (self::ARMOR_FIELDS as $field) {
+					if (!isset($row[$field]) || !is_scalar($row[$field])) {
+						throw new InvalidArgumentException('Incomplete armor row. Reload the editor and try again.');
+					}
+				}
+				$rows[$index] = array_intersect_key($row, array_flip(self::ARMOR_FIELDS));
+				if (trim($row['name']) === '' && implode('', array_map('trim', $rows[$index])) !== '') {
+					throw new InvalidArgumentException('Enter a name for each armor entry or remove the row.');
+				}
+			}
+			return $rows;
+		}
+
 		public function addArmor($armor) {
-			if (strlen($armor['name']) && strlen($armor['ac'])) {
-				foreach ($armor as $key => $value)
-					$armor[$key] = sanitizeString($value);
-				$this->armor[] = $armor;
+			if (trim($armor['name']) !== '') {
+				$this->armor[] = array_map('sanitizeString', $armor);
 			}
 		}
 
@@ -291,8 +315,11 @@
 		}
 
 		public function armorEditFormat($armorNum, $armorInfo = array()) {
-			if (!is_array($armorInfo) || sizeof($armorInfo) == 0)
-				$armorInfo = array();
+			$armorInfo['reduction'] ??= $armorInfo['reduct'] ?? '';
+			$armorInfo += array_fill_keys(self::ARMOR_FIELDS, '');
+			foreach (self::ARMOR_FIELDS as $field) {
+				$armorInfo[$field] = htmlspecialchars($armorInfo[$field], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false);
+			}
 ?>
 						<div class="armor<?=$armorNum == 1?' first':''?>">
 							<div class="tr labelTR armor_firstRow">
@@ -302,8 +329,8 @@
 							</div>
 							<div class="tr armor_firstRow">
 								<input type="text" name="armor[<?=$armorNum?>][name]" value="<?=$armorInfo['name']?>" class="armor_name medText lrBuffer">
-								<input type="text" name="armors[<?=$armorNum?>][reduction]" value="<?=$armorInfo['reduction']?>" class="armors_reduction shortText lrBuffer">
-								<input type="text" name="armors[<?=$armorNum?>][resist]" value="<?=$armorInfo['resist']?>" class="armors_resist shortText lrBuffer">
+								<input type="text" name="armor[<?=$armorNum?>][reduction]" value="<?=$armorInfo['reduction']?>" class="armors_reduction shortText lrBuffer">
+								<input type="text" name="armor[<?=$armorNum?>][resist]" value="<?=$armorInfo['resist']?>" class="armors_resist shortText lrBuffer">
 							</div>
 							<div class="tr labelTR armor_secondRow">
 								<label class="shortText alignCenter lrBuffer">Def Pen</label>
@@ -312,10 +339,10 @@
 								<label class="shortText alignCenter lrBuffer">Notice/Search DC</label>
 							</div>
 							<div class="tr armor_secondRow">
-								<input type="text" name="armors[<?=$armorNum?>][penalty]" value="<?=$armorInfo['penalty']?>" class="armor_penalty shortText lrBuffer">
-								<input type="text" name="armors[<?=$armorNum?>][check]" value="<?=$armorInfo['check']?>" class="armor_check shortText lrBuffer">
-								<input type="text" name="armors[<?=$armorNum?>][speed]" value="<?=$armorInfo['speed']?>" class="armor_speed shortText lrBuffer">
-								<input type="text" name="armors[<?=$armorNum?>][dc]" value="<?=$armorInfo['dc']?>" class="armor_dc shortText lrBuffer">
+								<input type="text" name="armor[<?=$armorNum?>][penalty]" value="<?=$armorInfo['penalty']?>" class="armor_penalty shortText lrBuffer">
+								<input type="text" name="armor[<?=$armorNum?>][check]" value="<?=$armorInfo['check']?>" class="armor_check shortText lrBuffer">
+								<input type="text" name="armor[<?=$armorNum?>][speed]" value="<?=$armorInfo['speed']?>" class="armor_speed shortText lrBuffer">
+								<input type="text" name="armor[<?=$armorNum?>][dc]" value="<?=$armorInfo['dc']?>" class="armor_dc shortText lrBuffer">
 							</div>
 							<div class="tr labelTR">
 								<label class="lrBuffer shiftRight">Notes</label>
@@ -384,6 +411,7 @@
 				$this->setClasses($data['classes']);
 				$this->setTalent($data['talent']);
 				$this->setSpecialty($data['specialty']);
+				$data['armor'] = self::armorRows($data['armor'] ?? [], $data['armors'] ?? []);
 
 				foreach ($data['stats'] as $stat => $value) $this->setStat($stat, $value);
 				foreach ($data['saves'] as $save => $values) {
@@ -421,7 +449,7 @@
 				foreach ($data['weapons'] as $weapon) $this->addWeapon($weapon);
 
 				$this->clearVar('armor');
-				foreach ($data['armor'] as $armor) $this->addArmor($armor);
+				foreach ($data['armor'] ?? [] as $armor) $this->addArmor($armor);
 
 				$this->setItems($data['items']);
 				$this->setNotes($data['notes']);

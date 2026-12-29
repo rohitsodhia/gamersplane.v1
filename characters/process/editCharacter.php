@@ -9,7 +9,12 @@
 				$character->load();
 				$charPermissions = $character->checkPermissions($currentUser->userID);
 				if ($charPermissions == 'edit') {
-					$character->save();
+					try {
+						$character->save();
+					} catch (InvalidArgumentException $error) {
+						http_response_code(422);
+						exit(htmlspecialchars($error->getMessage()));
+					}
 					if(isset($_POST['saveAndExit'])){
 						header('Location: /characters/'.SYSTEM.'/'.$characterID.'/'); exit;
 					} else {
