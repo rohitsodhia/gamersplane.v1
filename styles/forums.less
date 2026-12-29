@@ -577,6 +577,23 @@
 }
 
 .rollResultTotal,.parsedRolls{
+    .rollSymbol {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        box-sizing: border-box;
+        width: 28px;
+        height: 28px;
+        margin: 2px 0;
+        vertical-align: middle;
+        background: #fafaf3;
+        border: 1px solid #c7c5bb;
+        box-shadow: inset 0 -2px 0 #0001;
+        border-radius: 6px;
+        font: bold 18px/1 "Segoe UI Symbol", "DejaVu Sans", sans-serif;
+        white-space: pre;
+        &.darkStone { background: #0a0811; border-color: #777384; }
+    }
 	.rollVal-bold {
 		font-weight: bold;
 	}
