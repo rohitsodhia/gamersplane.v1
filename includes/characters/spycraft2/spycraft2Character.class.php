@@ -134,7 +134,7 @@
 		public function addFocus($focus) {
 			if (strlen($focus['name'])) {
 //				newItemized('focus', $focus['name'], $this::SYSTEM);
-				$focus['forte'] = $focus['forte']?true:false;
+				$focus['forte'] = !empty($focus['forte']);
 				$focus['name'] = sanitizeString($focus['name']);
 				$this->focuses[] = $focus;
 			}
@@ -146,7 +146,7 @@
 						<div class="focus tr clearfix">
 							<input type="checkbox" name="focuses[<?=$key?>][forte]"<?=$focusInfo['forte']?' checked="checked"':''?>>
 							<input type="text" name="focuses[<?=$key?>][name]" value="<?=$focusInfo['name']?>" class="focus_name">
-							<a href="" class="skill_remove sprite cross lrBuffer"></a>
+							<a href="" class="focus_remove sprite cross lrBuffer" aria-label="Remove Focus"></a>
 						</div>
 <?
 		}
