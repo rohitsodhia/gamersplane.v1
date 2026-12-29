@@ -203,45 +203,31 @@
 		}
 
 		public function save($bypass = false) {
-			if (isset($_POST['character']))
-				$data = $_POST['character'];
-			else
-				$data = $_POST;
-
-			if (!$bypass) {
-				$this->setName($data->name);
-				$this->setConcept($data->concept);
-				$this->setNation($data->nation);
-				$this->setReligion($data->religion);
-				$this->clearVar('reputations');
-				foreach ($data->reputations as $reputation) {
-					$this->addReputation($reputation);
-				}
-				// $this->setReputations($data->reputations);
-				$this->setWealth($data->wealth);
-				$this->setArcana($data->arcana);
-				$this->clearVar('stories');
-				foreach ($data->stories as $story) {
-					$this->addStory($story);
-				}
-				foreach ($data->traits as $trait => $value) {
+			$data = $_POST['character'] ?? null;
+			if (is_object($data) && !$bypass) {
+				$this->applyEditorFields($data, [
+					'name' => 'setName',
+					'concept' => 'setConcept',
+					'nation' => 'setNation',
+					'religion' => 'setReligion',
+					'wealth' => 'setWealth',
+					'arcana' => 'setArcana',
+					'deathSpiral' => 'setDeathSpiral',
+					'notes' => 'setNotes',
+				], [
+					'reputations' => 'addReputation',
+					'stories' => 'addStory',
+					'backgrounds' => 'addBackground',
+					'advantages' => 'addAdvantage',
+				]);
+				foreach ($data->traits ?? [] as $trait => $value) {
 					$this->setTrait($trait, $value);
 				}
-				foreach ($data->skills as $skill => $value) {
+				foreach ($data->skills ?? [] as $skill => $value) {
 					$this->setSkill($skill, $value);
 				}
-				foreach ($data->dramaticWounds as $level => $value)
+				foreach ($data->dramaticWounds ?? [] as $level => $value)
 					$this->setDramaticWounds($level, $value);
-				$this->setDeathSpiral($data->deathSpiral);
-				$this->clearVar('backgrounds');
-				foreach ($data->backgrounds as $background) {
-					$this->addBackground($background);
-				}
-				$this->clearVar('advantages');
-				foreach ($data->advantages as $advantage) {
-					$this->addAdvantage($advantage);
-				}
-				$this->setNotes($data->notes);
 			}
 
 			parent::save();

@@ -210,79 +210,53 @@
 		}
 
 		public function save($bypass = false) {
-			if (isset($_POST['character']))
-				$data = $_POST['character'];
-			else
-				$data = $_POST;
-
-			if (!$bypass) {
-				$this->setName($data->name);
-				$this->setMetatype($data->metatype);
-				foreach ($data->reputation as $rep => $value)
+			$data = $_POST['character'] ?? null;
+			if (is_object($data) && !$bypass) {
+				$this->applyEditorFields($data, [
+					'name' => 'setName',
+					'metatype' => 'setMetatype',
+					'notes' => 'setNotes',
+				], [
+					'skills' => 'addSkill',
+					'qualities' => 'addQuality',
+					'contacts' => 'addContact',
+					'armor' => 'addArmor',
+					'augmentations' => 'addAugmentation',
+					'sprcf' => 'addSPRCF',
+					'powers' => 'addPower',
+					'gear' => 'addGear',
+				]);
+				foreach ($data->reputation ?? [] as $rep => $value)
 					$this->setReputation($rep, $value);
-				foreach ($data->karma as $type => $value)
+				foreach ($data->karma ?? [] as $type => $value)
 					$this->setKarma($type, $value);
-				foreach ($data->stats as $stat => $value)
+				foreach ($data->stats ?? [] as $stat => $value)
 					$this->setStat($stat, $value);
-				foreach ($data->limits as $limit => $value)
+				foreach ($data->limits ?? [] as $limit => $value)
 					$this->setLimit($limit, $value);
-				foreach ($data->damage->physical as $key => $value)
+				foreach ($data->damage->physical ?? [] as $key => $value)
 					$this->setDamage('physical', $key, $value);
-				foreach ($data->damage->stun as $key => $value)
+				foreach ($data->damage->stun ?? [] as $key => $value)
 					$this->setDamage('stun', $key, $value);
-				$this->clearVar('skills');
-				if ($data->skills && sizeof($data->skills))
-					foreach ($data->skills as $skill)
-						$this->addSkill($skill);
-				$this->clearVar('qualities');
-				if ($data->qualities && sizeof($data->qualities))
-					foreach ($data->qualities as $quality)
-						$this->addQuality($quality);
-				$this->clearVar('contacts');
-				if ($data->contacts && sizeof($data->contacts))
-					foreach ($data->contacts as $contact)
-						$this->addContact($contact);
-				$this->clearVar('weapons');
-				$this->weapons = ['ranged' => [], 'melee' => []];
-				if ($data->weapons->ranged && sizeof($data->weapons->ranged))
-					foreach ($data->weapons->ranged as $weapon)
-						$this->addWeapon('ranged', $weapon);
-				if ($data->weapons->melee && sizeof($data->weapons->melee))
-					foreach ($data->weapons->melee as $weapon)
-						$this->addWeapon('melee', $weapon);
-				$this->clearVar('armor');
-				if ($data->armor && sizeof($data->armor))
-					foreach ($data->armor as $armor)
-						$this->addArmor($armor);
-				$this->cyberdeck['programs'] = [];
-				$this->setCyberdeck('model', $data->cyberdeck->model);
-				$this->setCyberdeck('rating', $data->cyberdeck->rating);
-				$this->setCyberdeck('attack', $data->cyberdeck->attack);
-				$this->setCyberdeck('sleaze', $data->cyberdeck->sleaze);
-				$this->setCyberdeck('data', $data->cyberdeck->data);
-				$this->setCyberdeck('firewall', $data->cyberdeck->firewall);
-				$this->setCyberdeck('condition', $data->cyberdeck->condition);
-				if ($data->cyberdeck->programs && sizeof($data->cyberdeck->programs))
-					foreach ($data->cyberdeck->programs as $program)
+				foreach (['ranged', 'melee'] as $type) {
+					if (is_array($data->weapons->$type ?? null)) {
+						$this->weapons[$type] = [];
+						foreach ($data->weapons->$type as $weapon) {
+							$this->addWeapon($type, $weapon);
+						}
+					}
+				}
+				foreach (['model', 'rating', 'attack', 'sleaze', 'data', 'firewall', 'condition', 'notes'] as $key) {
+					if (isset($data->cyberdeck->$key)) {
+						$this->setCyberdeck($key, $data->cyberdeck->$key);
+					}
+				}
+				if (is_array($data->cyberdeck->programs ?? null)) {
+					$this->cyberdeck['programs'] = [];
+					foreach ($data->cyberdeck->programs as $program) {
 						$this->addProgram($program);
-				$this->setCyberdeck('notes', $data->cyberdeck->notes);
-				$this->clearVar('augmentations');
-				if ($data->augmentations && sizeof($data->augmentations))
-					foreach ($data->augmentations as $augmentation)
-						$this->addAugmentation($augmentation);
-				$this->clearVar('sprcf');
-				if ($data->sprcf && sizeof($data->sprcf))
-					foreach ($data->sprcf as $sprcf)
-						$this->addSPRCF($sprcf);
-				$this->clearVar('powers');
-				if ($data->powers && sizeof($data->powers))
-					foreach ($data->powers as $power)
-						$this->addPower($power);
-				$this->clearVar('gear');
-				if ($data->gear && sizeof($data->gear))
-					foreach ($data->gear as $gear)
-						$this->addGear($gear);
-				$this->setNotes($data->notes);
+					}
+				}
 			}
 
 			parent::save();

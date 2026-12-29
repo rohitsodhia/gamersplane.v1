@@ -160,7 +160,7 @@
 
 		public function addGear($name, $enc = 0) {
 			$name = sanitizeString($name);
-			$enc = (int) $enc >= 0 && (int) $enc <= 5 ? (int) $rank : 0;
+			$enc = (int) $enc >= 0 && (int) $enc <= 5 ? (int) $enc : 0;
 			if (strlen($name)) {
 				$this->gear[] = array('name' => $name, 'enc' => $enc);
 			}
@@ -203,80 +203,75 @@
 		}
 
 		public function save($bypass = false) {
-			global $mysql;
-			if (isset($_POST['character'])) {
-				$data = $_POST['character'];
-			} else {
-				$data = $_POST;
-			}
-
-			if (!$bypass) {
-				$this->setName($data->name);
-				$this->setCulture('name', $data->culture->name);
-				$this->setCulture('blessing', $data->culture->blessing);
-				$this->setSOL($data->sol);
-				$this->setCalling($data->calling);
-				$this->setShadowWeakness($data->shadow_weakness);
-				foreach ($data->traits as $trait => $value) {
+			$data = $_POST['character'] ?? null;
+			if (is_object($data) && !$bypass) {
+				$this->applyEditorFields($data, [
+					'name' => 'setName',
+					'sol' => 'setSOL',
+					'calling' => 'setCalling',
+					'shadow_weakness' => 'setShadowWeakness',
+					'valor' => 'setValor',
+					'wisdom' => 'setWidsom',
+					'rewards' => 'setRewards',
+					'virtues' => 'setVirtues',
+					'fellowship' => 'setFellowship',
+					'advancement' => 'setAdvancement',
+					'treasure' => 'setTreasure',
+					'standing' => 'setStanding',
+					'notes' => 'setNotes',
+				], [
+					'weapons' => 'addWeapon',
+				]);
+				if (isset($data->culture->name)) {
+					$this->setCulture('name', $data->culture->name);
+				}
+				if (isset($data->culture->blessing)) {
+					$this->setCulture('blessing', $data->culture->blessing);
+				}
+				foreach ($data->traits ?? [] as $trait => $value) {
 					$this->setTrait($trait, $value);
 				}
-				foreach ($data->experience as $experience => $value) {
+				foreach ($data->experience ?? [] as $experience => $value) {
 					$this->setExperience($experience, $value);
 				}
-				$this->setValor($data->valor);
-				$this->setWidsom($data->wisdom);
-				foreach ($data->attributes as $attribute => $set) {
+				foreach ($data->attributes ?? [] as $attribute => $set) {
 					foreach ($set as $type => $value) {
 						$this->setAttribute($attribute, $type, $value);
 					}
 				}
-				foreach ($data->skillGroups as $group => $value) {
+				foreach ($data->skillGroups ?? [] as $group => $value) {
 					$this->setSkillGroup($group, $value);
 				}
-				foreach ($data->skills as $skill => $value) {
+				foreach ($data->skills ?? [] as $skill => $value) {
 					$this->setSkill($skill, $value);
 				}
-				$this->clearVar('weaponSkills');
-				if ($data->weaponSkills && sizeof($data->weaponSkills)) {
+				if (is_array($data->weaponSkills ?? null)) {
+					$this->weaponSkills = [];
 					foreach ($data->weaponSkills as $skill) {
 						$this->addWeaponSkill($skill->name, $skill->rank);
 					}
 				}
-				$this->clearVar('weapons');
-				if ($data->weapons && sizeof($data->weapons)) {
-					foreach ($data->weapons as $weapon) {
-						$this->addweapon($weapon);
-					}
-				}
-				foreach ($data->combat as $stat => $value) {
+				foreach ($data->combat ?? [] as $stat => $value) {
 					$this->setCombat($stat, $value);
 				}
-				$this->clearVar('gear');
-				if ($data->mainGear && sizeof($data->mainGear)) {
-					foreach ($data->mainGear as $gear) {
-						$this->addGear($gear->name, $gear->enc);
-					}
+				// Main gear is an editor-only group stored in the same list as gear.
+				if (is_array($data->gear ?? null)) {
+					$this->gear = [];
 				}
-				if ($data->gear && sizeof($data->gear)) {
-					foreach ($data->gear as $gear) {
-						$this->addGear($gear->name, $gear->enc);
-					}
+				foreach ($data->mainGear ?? [] as $gear) {
+					$this->addGear($gear->name, $gear->enc);
 				}
-				foreach ($data->hp as $type => $hp) {
+				foreach ($data->gear ?? [] as $gear) {
+					$this->addGear($gear->name, $gear->enc);
+				}
+				foreach ($data->hp ?? [] as $type => $hp) {
 					foreach ($hp as $state => $value) {
 						$this->setHP($type, $state, $value);
 					}
 				}
-				foreach ($data->status as $status => $value) {
+				foreach ($data->status ?? [] as $status => $value) {
 					$this->setStatus($status, $value);
 				}
-				$this->setRewards($data->rewards);
-				$this->setVirtues($data->virtues);
-				$this->setFellowship($data->fellowship);
-				$this->setAdvancement($data->advancement);
-				$this->setTreasure($data->treasure);
-				$this->setStanding($data->standing);
-				$this->setNotes($data->notes);
 			}
 
 			parent::save();

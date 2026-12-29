@@ -14,8 +14,8 @@
 		protected $created = null;
 		protected $library = ['inLibrary' => false, 'views' => 0];
 		protected $game = null;
-		protected $name;
-		protected $notes;
+		protected $name = '';
+		protected $notes = '';
 
 		protected $linkedTables = [];
 		protected $dbIgnore = [
@@ -120,6 +120,23 @@
 
 		public function showEdit() {
 			require_once(FILEROOT . '/characters/' . $this::SYSTEM . '/edit.php');
+		}
+
+		// Only dispatch fields explicitly listed by the sheet. Empty lists replace all rows.
+		protected function applyEditorFields($data, $fields, $lists = []) {
+			foreach ($fields as $field => $setter) {
+				if (isset($data->$field)) {
+					$this->$setter($data->$field);
+				}
+			}
+			foreach ($lists as $field => $add) {
+				if (is_array($data->$field ?? null)) {
+					$this->clearVar($field);
+					foreach ($data->$field as $row) {
+						$this->$add($row);
+					}
+				}
+			}
 		}
 
 		public function setName($name) {
