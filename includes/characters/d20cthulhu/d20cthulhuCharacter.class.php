@@ -2,6 +2,8 @@
 	class d20cthulhuCharacter extends d20Character {
 		const SYSTEM = 'd20cthulhu';
 
+		protected $name = '';
+		protected $notes = '';
 		protected $ac = ['armor' => 0, 'dex' => 0, 'misc' => 0];
 		protected $hp = ['total' => 0, 'current' => 0, 'subdual' => 0];
 		protected $sanity = ['max' => 0, 'current' => 0];
@@ -10,7 +12,7 @@
 
 		public function setSanity($key, $value) {
 			if (array_key_exists($key, $this->sanity)) {
-				$this->sanity->$key = (int) $value;
+				$this->sanity[$key] = (int) $value;
 			} else {
 				return false;
 			}
@@ -18,7 +20,7 @@
 
 		public function getSanity($key = null) {
 			if (array_key_exists($key, $this->sanity)) {
-				return $this->sanity->$key;
+				return $this->sanity[$key];
 			} elseif ($key == null) {
 				return $this->sanity;
 			} else {
@@ -198,6 +200,15 @@
 			$data = $_POST;
 
 			if (!$bypass) {
+				foreach (['max', 'current'] as $key) {
+					if (isset($data['sanity'][$key])) {
+						$this->setSanity($key, $data['sanity'][$key]);
+					}
+				}
+			}
+
+			// Blank creation and sanity-only updates have no editor form.
+			if (!$bypass && isset($data['name'])) {
 				$this->setName($data['name']);
 				foreach ($data['class'] as $key => $value) {
 					if (strlen($value) && (int) $data['level'][$key] > 0) {
@@ -216,8 +227,6 @@
 				}
 				$this->setHP('total', $data['hp']['total']);
 				$this->setHP('subdual', $data['hp']['subdual']);
-				$this->setSanity('max', $data['sanity']['max']);
-				$this->setSanity('current', $data['sanity']['current']);
 				foreach ($data['ac'] as $key => $value) {
 					$this->setAC($key, $value);
 				}
