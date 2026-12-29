@@ -198,11 +198,14 @@ class ForumManager
 					GROUP BY f.forumID
 					ORDER BY f.depth"
 				);
-				$lastRead = $lastRead->fetchAll(PDO::FETCH_GROUP | PDO::FETCH_ASSOC);
+				$lastRead = $lastRead->fetchAll(PDO::FETCH_UNIQUE | PDO::FETCH_ASSOC);
 				foreach ($lastRead as $key => $value) {
-					$markedRead = $value[0]['markedRead'];
-					$parentID = $value[0]['parentID'];
-					while ($parentID !== null) {
+					$markedRead = $value['markedRead'];
+					$parentID = $value['parentID'];
+					// Parents can share a depth with their children and arrive later.
+					$visited = [$key => true];
+					while ($parentID !== null && isset($lastRead[$parentID]) && !isset($visited[$parentID])) {
+						$visited[$parentID] = true;
 						if ($markedRead < $lastRead[$parentID]['markedRead']) {
 							$markedRead = $lastRead[$parentID]['markedRead'];
 						}
@@ -210,8 +213,8 @@ class ForumManager
 					}
 
 					$lastRead[$key] = [
-						'anyRead' => !!$value[0]['anyRead'],
-						'newPosts' => !!$value[0]['numUnread'],
+						'anyRead' => !!$value['anyRead'],
+						'newPosts' => !!$value['numUnread'],
 						'markedRead' => $markedRead
 					];
 				}
