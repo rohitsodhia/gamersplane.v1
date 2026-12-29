@@ -81,53 +81,21 @@
 				</div>
 			</div>
 
-			<div class="clearfix">
-				<div id="skills" class="floatLeft">
-					<h2 class="headerbar hbDark">Skills</h2>
-					<div class="hbdMargined">
-						<div class="tr labelTR">
-							<label class="medText">Skill</label>
-							<label class="skill_stat alignCenter lrBuffer">Stat</label>
-							<label class="shortNum alignCenter lrBuffer">Rank</label>
-							<label class="shortNum alignCenter lrBuffer">Career</label>
-						</div>
-<?	$this->displaySkills(); ?>
-					</div>
+<?php
+	$sheet = $this;
+	$sections = [
+		'skills' => 'Skills', 'talents' => 'Talents',
+		'weapons' => 'Weapons', 'items' => 'Items',
+		'motivations' => 'Motivations', 'obligations' => 'Obligation/Duty/Morality',
+		'notes' => 'Notes'
+	];
+	foreach (array_chunk($sections, 2, true) as $pair) { ?>
+			<div class="clearfix ffgPair">
+<?php	foreach ($pair as $section => $title) { ?>
+				<div id="<?=$section?>" class="ffgSection <?=$section === 'notes' ? '' : ($section === array_key_first($pair) ? 'floatLeft' : 'floatRight')?>">
+					<h2 class="headerbar hbDark"><?=$title?></h2>
+					<div class="hbdMargined ffgBody"><?php require __DIR__ . '/sectionBody.php'; ?></div>
 				</div>
-				<div id="talents" class="floatRight">
-					<h2 class="headerbar hbDark">Talents</h2>
-					<div class="hbdMargined">
-<?	$this->displayTalents(); ?>
-					</div>
-				</div>
+<?php	} ?>
 			</div>
-
-			<div class="clearfix">
-				<div id="weapons" class="floatLeft">
-					<h2 class="headerbar hbDark">Weapons</h2>
-					<div class="hbdMargined">
-<?	$this->displayWeapons(); ?>
-					</div>
-				</div>
-				<div id="items" class="floatRight">
-					<h2 class="headerbar hbDark">Items</h2>
-					<div class="hbdMargined"><?=BBCode2Html($this->getItems(true))?></div>
-				</div>
-			</div>
-
-			<div class="clearfix">
-				<div id="motivations" class="floatLeft">
-					<h2 class="headerbar hbDark">Motivations</h2>
-					<div class="hbdMargined"><?=BBCode2Html($this->getMotivations(true))?></div>
-				</div>
-
-				<div id="obligations" class="floatRight">
-					<h2 class="headerbar hbDark">Obligation/Duty/Morality</h2>
-					<div class="hbdMargined"><?=BBCode2Html($this->getObligations(true))?></div>
-				</div>
-			</div>
-
-			<div id="notes">
-				<h2 class="headerbar hbDark">Notes</h2>
-				<div class="hbdMargined"><?=BBCode2Html($this->getNotes(true))?></div>
-			</div>
+<?php } ?>

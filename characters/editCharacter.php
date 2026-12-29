@@ -26,6 +26,9 @@
 					if (is_subclass_of($character, 'd20Character')) {
 						$addJSFiles[] = 'characters/_d20Character.js';
 					}
+					if (SYSTEM === 'starwarsffg') {
+						$addJSFiles[] = 'characters/starwarsffg/rows.js';
+					}
 					if (SYSTEM == 'custom') {
 						$addJSFiles[] = 'characters/custom/sheet.js';
 					}
