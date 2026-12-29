@@ -199,6 +199,8 @@ $(function () {
                                                 $('<span class="rollSymbol" role="img"></span>')
                                                     .toggleClass('darkStone', tile.dark === true)
                                                     .css('color', tile.ink)
+                                                    .css('background-color', typeof tile.background === 'string' &&
+                                                        /^#[0-9a-f]{6}$/i.test(tile.background) ? tile.background : '')
                                                     .attr({'title': tile.label, 'aria-label': tile.label})
                                                     .text(tile.glyph).appendTo(face);
                                             } else {

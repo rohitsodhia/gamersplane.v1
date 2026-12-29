@@ -1,0 +1,37 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Dice symbol backgrounds</title>
+<script src="../javascript/jquery.min.js"></script>
+<script type="application/json" id="gameOptions">
+{"diceRules":[{"rolled":"2d2","natural":1,"content":"Sun Moon Light Dark Bad Short Array plain","symbolStyles":{
+    "Sun":{"glyph":"☀","ink":"#FFD700","background":"#8B0000","label":"Sun"},
+    "Moon":{"glyph":"☾","ink":"#77ddff","background":"#123abc","dark":true},
+    "Light":{"glyph":"L","ink":"#000000"},
+    "Dark":{"glyph":"D","ink":"#ffffff","dark":true},
+    "Bad":{"glyph":"B","ink":"#ffffff","background":"red","dark":true},
+    "Short":{"glyph":"S","ink":"#000000","background":"#abc"},
+    "Array":{"glyph":"A","ink":"#000000","background":["#123456"]}
+}}]}
+</script>
+<div class="roll"><div class="rollResults">
+    <span class="parsedRolls rollValues" data-rollstring="2d2"><i>1</i> <i>2</i></span>
+    <span class="rollTotal">3</span>
+</div></div>
+<pre id="result">Waiting for dice rules</pre>
+<script src="../javascript/gameOptions.js"></script>
+<script>
+$(function () {
+    const tiles = document.querySelectorAll('.rollSymbol');
+    const checks = {
+        'custom background': tiles[0]?.style.backgroundColor === 'rgb(139, 0, 0)',
+        'custom overrides dark': tiles[1]?.style.backgroundColor === 'rgb(18, 58, 188)',
+        'light and dark fallbacks': tiles.length === 7 && [2, 3, 4, 5, 6].every(i =>
+            !tiles[i].style.backgroundColor && tiles[i].classList.contains('darkStone') === [3, 4].includes(i)),
+        'glyph, ink and label': tiles[0]?.textContent === '☀' && tiles[0].style.color === 'rgb(255, 215, 0)' &&
+            tiles[0].getAttribute('aria-label') === 'Sun',
+        'plain text, unmatched die and total': $('i').first().text().endsWith(' plain') &&
+            $('i').last().text() === '2' && $('.rollTotal').text() === '3'
+    };
+    $('#result').text(Object.entries(checks).map(([name, ok]) => (ok ? 'PASS ' : 'FAIL ') + name).join('\n'));
+});
+</script>
