@@ -73,48 +73,33 @@
 		}
 
 		public function save($bypass = false) {
-			if (isset($_POST['character'])) {
-				$data = $_POST['character'];
-			} else {
-				$data = $_POST;
-			}
-
-			if (!isset($data->create) && !$bypass) {
-				$this->setName($data->name);
-				$this->setFatePoints('current', $data->fatePoints->current);
-				$this->setFatePoints('refresh', $data->fatePoints->refresh);
-
-				$this->setHighConcept($data->highConcept);
-				$this->setTrouble($data->trouble);
-				$this->clearVar('aspects');
-				if ($data->aspects && sizeof($data->aspects)) {
-					foreach ($data->aspects as $aspect) {
-						$this->addAspect($aspect);
-					}
+			$data = $_POST['character'] ?? null;
+			if (is_object($data) && !$bypass && !isset($data->create)) {
+				$this->applyEditorFields($data, [
+					'name' => 'setName',
+					'highConcept' => 'setHighConcept',
+					'trouble' => 'setTrouble',
+					'notes' => 'setNotes',
+				], [
+					'aspects' => 'addAspect',
+					'stunts' => 'addStunt',
+				]);
+				if (isset($data->fatePoints->current)) {
+					$this->setFatePoints('current', $data->fatePoints->current);
 				}
-
-				foreach (fae_consts::getApproaches() as $approach) {
-					$this->setApproaches($approach, isset($data->approaches->$approach) && (int) $data->approaches->$approach >= 0 ? (int) $data->approaches->$approach : 0);
+				if (isset($data->fatePoints->refresh)) {
+					$this->setFatePoints('refresh', $data->fatePoints->refresh);
 				}
-
-				$this->clearVar('stunts');
-				if ($data->stunts && sizeof($data->stunts)) {
-					foreach ($data->stunts as $stuntInfo) {
-						$this->addStunt($stuntInfo);
-					}
+				foreach ($data->approaches ?? [] as $approach => $value) {
+					$this->setApproaches($approach, max(0, (int) $value));
 				}
-
-				$this->setStress((int) $data->stress >= 0 && (int) $data->stress <= 3 ? (int) $data->stress : 0);
-
-				$this->clearVar('consequences');
-				foreach ($data->consequences as $level => $consequence) {
+				if (isset($data->stress)) {
+					$this->setStress($data->stress);
+				}
+				foreach ($data->consequences ?? [] as $level => $consequence) {
 					$this->setConsequences($level, $consequence);
 				}
-
-				$this->setNotes($data->notes);
 			}
-
-			// var_dump($this); exit;
 
 			parent::save();
 		}

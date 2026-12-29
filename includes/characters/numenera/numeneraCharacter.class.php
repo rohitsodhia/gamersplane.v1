@@ -35,10 +35,10 @@
 		protected $recovery = 0;
 		protected $recoveryTimes = ['action' => false, 'ten_min' => false, 'hour' => false, 'ten_hours' => false];
 		protected $armor = 0;
-		protected $attacks = null;
-		protected $skills = null;
-		protected $specialAbilities = null;
-		protected $cyphers = null;
+		protected $attacks = [];
+		protected $skills = [];
+		protected $specialAbilities = [];
+		protected $cyphers = [];
 		protected $possessions = '';
 
 		public function setDescriptor($descriptor) {
@@ -148,51 +148,47 @@
 		}
 
 		public function save($bypass = false) {
-			global $mysql;
-			if (isset($_POST['character']))
-				$data = $_POST['character'];
-			else
-				$data = $_POST;
-
-			if (!$bypass) {
-				$this->setName($data->name);
-				$this->setDescriptor($data->descriptor);
-				$this->setType($data->type);
-				$this->setFocus($data->focus);
-				$this->setTier($data->tier);
-				$this->setEffort($data->effort);
-				$this->setXP($data->xp);
-				foreach ($data->attributes as $stat => $values) {
-					$this->setAttribute($stat, 'pool.current', $values->pool->current);
-					$this->setAttribute($stat, 'pool.max', $values->pool->max);
-					$this->setAttribute($stat, 'edge', $values->edge);
+			$data = $_POST['character'] ?? null;
+			if (is_object($data) && !$bypass) {
+				$this->applyEditorFields($data, [
+					'name' => 'setName',
+					'descriptor' => 'setDescriptor',
+					'type' => 'setType',
+					'focus' => 'setFocus',
+					'tier' => 'setTier',
+					'effort' => 'setEffort',
+					'xp' => 'setXP',
+					'recovery' => 'setRecovery',
+					'armor' => 'setArmor',
+					'possessions' => 'setPossessions',
+					'notes' => 'setNotes',
+				], [
+					'attacks' => 'addAttack',
+					'skills' => 'addSkill',
+					'specialAbilities' => 'addSpecialAbility',
+					'cyphers' => 'addCypher',
+				]);
+				foreach ($data->attributes ?? [] as $stat => $values) {
+					if (isset($values->pool->current)) {
+						$this->setAttribute($stat, 'pool.current', $values->pool->current);
+					}
+					if (isset($values->pool->max)) {
+						$this->setAttribute($stat, 'pool.max', $values->pool->max);
+					}
+					if (isset($values->edge)) {
+						$this->setAttribute($stat, 'edge', $values->edge);
+					}
 				}
-				$this->setDamage('impaired', $data->damage->impaired);
-				$this->setDamage('debilitated', $data->damage->debilitated);
-				$this->setRecovery($data->recovery);
+				if (isset($data->damage->impaired)) {
+					$this->setDamage('impaired', $data->damage->impaired);
+				}
+				if (isset($data->damage->debilitated)) {
+					$this->setDamage('debilitated', $data->damage->debilitated);
+				}
 				foreach (['action', 'ten_min', 'hour', 'ten_hours'] as $slug)
-					$this->setRecoveryTimes($slug, $data->recoveryTimes->$slug);
-				$this->setArmor($data->armor);
-
-				$this->clearVar('attacks');
-				if ($data->attacks && sizeof($data->attacks))
-					foreach ($data->attacks as $attack)
-						$this->addAttack($attack);
-
-				$this->clearVar('skills');
-				if ($data->skills && sizeof($data->skills))
-					foreach ($data->skills as $skill) $this->addSkill($skill);
-
-				$this->clearVar('specialAbilities');
-				if ($data->specialAbilities && sizeof($data->specialAbilities))
-					foreach ($data->specialAbilities as $specialAbility) $this->addSpecialAbility($specialAbility);
-
-				$this->clearVar('cyphers');
-				if ($data->cyphers && sizeof($data->cyphers))
-					foreach ($data->cyphers as $cypher) $this->addCypher($cypher);
-
-				$this->setPossessions($data->possessions);
-				$this->setNotes($data->notes);
+					if (isset($data->recoveryTimes->$slug)) {
+						$this->setRecoveryTimes($slug, $data->recoveryTimes->$slug);
+					}
 			}
 
 			parent::save();

@@ -97,48 +97,30 @@
 		}
 
 		public function save($bypass = false) {
-			global $mysql;
-			if (isset($_POST['character'])) {
-				$data = $_POST['character'];
-			} else {
-				$data = $_POST;
-			}
-
-			if (!$bypass) {
-				$this->setName($data->name);
-				$this->setOccupation($data->occupation);
-				foreach ($data->characteristics as $characteristic => $value) {
+			$data = $_POST['character'] ?? null;
+			if (is_object($data) && !$bypass) {
+				$this->applyEditorFields($data, [
+					'name' => 'setName',
+					'occupation' => 'setOccupation',
+					'luck' => 'setLuck',
+					'notes' => 'setNotes',
+				], [
+					'skills' => 'addSkill',
+					'weapons' => 'addWeapon',
+					'items' => 'addItem',
+				]);
+				foreach ($data->characteristics ?? [] as $characteristic => $value) {
 					$this->setCharacteristic($characteristic, $value);
 				}
-				foreach ($data->hp as $type => $value) {
+				foreach ($data->hp ?? [] as $type => $value) {
 					$this->setHP($type, $value);
 				}
-				foreach ($data->sanity as $type => $value) {
+				foreach ($data->sanity ?? [] as $type => $value) {
 					$this->setSanity($type, $value);
 				}
-				$this->setLuck($data->luck);
-				foreach ($data->mp as $type => $value) {
+				foreach ($data->mp ?? [] as $type => $value) {
 					$this->setMP($type, $value);
 				}
-				$this->clearVar('skills');
-				if ($data->skills && sizeof($data->skills)) {
-					foreach ($data->skills as $skill) {
-						$this->addSkill($skill);
-					}
-				}
-				$this->clearVar('weapons');
-				if ($data->weapons && sizeof($data->weapons)) {
-					foreach ($data->weapons as $weapon) {
-						$this->addWeapon($weapon);
-					}
-				}
-				$this->clearVar('items');
-				if ($data->items && sizeof($data->items)) {
-					foreach ($data->items as $item) {
-						$this->addItem($item);
-					}
-				}
-				$this->setNotes($data->notes);
 			}
 
 			parent::save();
