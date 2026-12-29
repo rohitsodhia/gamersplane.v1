@@ -12,6 +12,7 @@
 
 		protected $rolls = [];
 		protected $draws = [];
+		protected $pendingDraws = [];
 
 		protected $modified = false;
 		protected $edited = false;
@@ -26,7 +27,7 @@
 			}
 			if (is_array($loadData)) {
 				foreach (get_object_vars($this) as $key => $value) {
-					if (in_array($key, ['author', 'rolls', 'draws', 'modified', 'edited'])) {
+					if (in_array($key, ['author', 'rolls', 'draws', 'pendingDraws', 'modified', 'edited'])) {
 						continue;
 					}
 					if (!array_key_exists($key, $loadData)) {
@@ -169,8 +170,12 @@
 			$this->rolls[] = $rollObj;
 		}
 
+		public function loadDraw($drawInfo) {
+			$this->draws[] = $drawInfo;
+		}
+
 		public function addDraw($deckID, $drawInfo) {
-			$this->draws[$deckID] = $drawInfo;
+			$this->pendingDraws[$deckID] = $drawInfo;
 		}
 
 		public function updateEdited() {
@@ -207,10 +212,10 @@
 				$roll->forumSave($this->postID);
 			}
 
-			if (sizeof($this->draws)) {
+			if (sizeof($this->pendingDraws)) {
 				$addDraw = $mysql->prepare("INSERT INTO deckDraws SET postID = {$this->postID}, deckID = :deckID, type = :type, cardsDrawn = :cardsDrawn, reveals = :reveals, reason = :reason");
 				$moveDeckPosition = $mysql->prepare("UPDATE decks SET position = position + :cardsDrawn WHERE deckID = :deckID LIMIT 1");
-				foreach($this->draws as $deckID => $draw) {
+				foreach($this->pendingDraws as $deckID => $draw) {
 					$gameID = (int) $mysql->query("SELECT f.gameID FROM threads t INNER JOIN forums f ON f.forumID = t.forumID WHERE t.threadID = {$this->threadID} LIMIT 1")->fetchColumn();
 					$addDraw->bindValue('deckID', $deckID);
 					$addDraw->bindValue('type', $draw['type']);
