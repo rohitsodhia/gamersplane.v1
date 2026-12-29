@@ -193,8 +193,8 @@
 		}
 
 		public function weaponEditFormat($weaponNum, $weaponInfo = array()) {
-			if (!is_array($weaponInfo) || sizeof($weaponInfo) == 0)
-				$weaponInfo = array();
+			if (!is_array($weaponInfo)) $weaponInfo = [];
+			$weaponInfo += array_fill_keys(['name', 'ab', 'damage', 'recoil', 'et', 'range', 'type', 'size', 'notes'], '');
 ?>
 						<div class="weapon">
 							<div class="tr labelTR">
