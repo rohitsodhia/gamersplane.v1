@@ -10,7 +10,7 @@ $(function() {
 		$('.sizeVal').text(showSign(size));
 		$('.addSize').text(function () {
 			newVal = parseInt($(this).text()) + change;
-			if ($(this).hasClass('showSign')) return showSign(newVal);
+			if ($(this).is('.showSign, #meleeTotal, #rangedTotal')) return showSign(newVal);
 			else return newVal;
 		});
 	});
@@ -24,6 +24,8 @@ $(function() {
 		if (typeof trigger_levelUpdate == 'function') 
 			trigger_levelUpdate(oldLevel);
 	});
+	// PHP already includes the selected ability in both attack totals.
+	var initializingStats = true;
 	$('.stat').blur(function() {
 		modifier = Math.floor(($(this).val() - 10)/2);
 		change = modifier - statBonus[this.id];
@@ -31,12 +33,16 @@ $(function() {
 		else if (modifier >= 0) modifier = '+' + modifier;
 		$('#' + this.id + 'Modifier').text(modifier);
 		$('.statBonus_' + this.id).text(modifier);
-		$('.addStat_' + this.id).each(function () { $(this).text(showSign(parseInt($(this).text()) + change)); });
+		$('.addStat_' + this.id).each(function () {
+			if (initializingStats && (this.id === 'meleeTotal' || this.id === 'rangedTotal')) return;
+			$(this).text(showSign(parseInt($(this).text()) + change));
+		});
 		
 		statBonus[this.id] = parseInt(modifier);
 
 		if (typeof trigger_statUpdate == 'function') trigger_statUpdate(this.id);
 	}).blur();
+	initializingStats = false;
 	$('#bab').blur(function () {
 		$('.bab').text(showSign($(this).val()));
 		$('#ranged_misc').blur();

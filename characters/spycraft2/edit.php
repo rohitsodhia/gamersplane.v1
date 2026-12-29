@@ -156,7 +156,7 @@
 							</div>
 							<div id="ranged" class="tr sumRow">
 								<label class="leftLabel shortText">Ranged</label>
-								<span id="rangedTotal" class="shortNum lrBuffer total addStat_<?=$this->getAttackBonus('stat', 'ranged')?>"><?=showSign($this->getAttackBonus('total', 'ranged'))?></span>
+								<span id="rangedTotal" class="shortNum lrBuffer total addBAB addStat_<?=$this->getAttackBonus('stat', 'ranged')?>"><?=showSign($this->getAttackBonus('total', 'ranged'))?></span>
 								<span class="shortNum lrBuffer bab"><?=showSign($this->getAttackBonus('base'))?></span>
 								<span class="statSelect lrBuffer">
 									<select name="attackBonus[stat][ranged]" class="abilitySelect">
