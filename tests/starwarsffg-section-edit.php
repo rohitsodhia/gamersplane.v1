@@ -14,6 +14,15 @@ function checkSection($ok, $message) {
 	if (!$ok) throw new RuntimeException($message);
 }
 
+// Both full and section editors use this row formatter.
+foreach (['2" & <3' => '2&quot; &amp; &lt;3', 0 => '0'] as $rank => $expected) {
+	ob_start();
+	starwarsffgCharacter::skillEditFormat(1, ['stat' => 'agi', 'rank' => $rank]);
+	$row = ob_get_clean();
+	checkSection(str_contains($row, 'name="skills[1][rank]" value="' . $expected . '"'), 'Escaped skill rank');
+	checkSection(!str_contains($row, 'checked="checked"'), 'Missing career defaults to unchecked');
+}
+
 $sheet = new starwarsffgCharacter(null, 1);
 $sheet->setName('Test pilot');
 $sheet->setSpecies('Human');

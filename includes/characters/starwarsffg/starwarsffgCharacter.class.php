@@ -128,6 +128,7 @@
 			if ($skillInfo == null) {
 				$skillInfo = ['name' => '', 'stat' => 'bra', 'rank' => '', 'career' => false];
 			}
+			$skillInfo['rank'] = htmlspecialchars($skillInfo['rank'] ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false);
 ?>
 							<div id="skill_<?=$key?>" class="skill tr clearfix">
 								<input type="text" name="skills[<?=$key?>][name]" value="<?=htmlspecialchars($skillInfo['name'] ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false)?>" class="skill_name medText">
@@ -136,7 +137,7 @@
 									<option value="<?=$short?>"<?=$skillInfo['stat'] == $short?' selected="selected"':''?>><?=$stat?></option>
 <?	} ?>
 								</select></span>
-								<input type="text" name="skills[<?=$key?>][rank]" value="<?=htmlspecialchars($skillInfo['rank'] ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false)?>" class="skill_rank shortNum lrBuffer">
+								<input type="text" name="skills[<?=$key?>][rank]" value="<?=$skillInfo['rank']?>" class="skill_rank shortNum lrBuffer">
 								<span class="skill_career shortNum lrBuffer alignCenter"><input type="checkbox" name="skills[<?=$key?>][career]"<?=!empty($skillInfo['career'])?' checked="checked"':''?>></span>
 								<a href="" class="skill_remove sprite cross lrBuffer"></a>
 							</div>
