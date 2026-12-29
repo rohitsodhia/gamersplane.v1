@@ -19,7 +19,6 @@
 						<span id="<?=$short?>Modifier"><?=$this->getStatMod($short)?></span>
 					</div>
 <?
-		$statBonus[$short] = $bonus;
 	}
 ?>
 				</div>

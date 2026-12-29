@@ -8,6 +8,11 @@
 		protected $weapons = [];
 		protected $spells = '';
 
+		private const EMPTY_WEAPON = [
+			'name' => '', 'ab' => '', 'damage' => '', 'crit' => '',
+			'range' => '', 'type' => '', 'size' => '', 'notes' => ''
+		];
+
 		public function setSanity($key, $value) {
 			if (array_key_exists($key, $this->sanity)) {
 				$this->sanity->$key = (int) $value;
@@ -100,9 +105,7 @@
 		}
 
 		public function weaponEditFormat($weaponNum, $weaponInfo = []) {
-			if (!is_array($weaponInfo) || sizeof($weaponInfo) == 0) {
-				$weaponInfo = [];
-			}
+			$weaponInfo = is_array($weaponInfo) ? $weaponInfo + self::EMPTY_WEAPON : self::EMPTY_WEAPON;
 ?>
 						<div class="weapon">
 							<div class="tr labelTR">
@@ -143,6 +146,7 @@
 				return null;
 			}
 			foreach ($this->weapons as $weapon) {
+				$weapon += self::EMPTY_WEAPON;
 ?>
 					<div class="weapon">
 						<div class="tr labelTR">
