@@ -401,9 +401,15 @@
 				$this->setInitiative('misc', $data['initiative']['misc']);
 				$this->setHP('total', $data['hp']);
 
-				$this->setAttackBonus('base', $data['attackBonus']['base']);
-				$this->setAttackBonus('misc', $data['attackBonus']['misc']['melee]'], 'melee');
-				$this->setAttackBonus('misc', $data['attackBonus']['misc']['ranged'], 'ranged');
+				$attack = $data['attackBonus'] ?? [];
+				if (isset($attack['base'])) {
+					$this->setAttackBonus('base', $attack['base']);
+				}
+				foreach (['melee', 'ranged'] as $type) {
+					if (isset($attack['misc'][$type])) {
+						$this->setAttackBonus('misc', $attack['misc'][$type], $type);
+					}
+				}
 				foreach ($data['speed'] as $key => $value) {
 					$this->setSpeed($key, $value);
 				}

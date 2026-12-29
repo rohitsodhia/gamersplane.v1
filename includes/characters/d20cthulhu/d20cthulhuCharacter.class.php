@@ -224,11 +224,18 @@
 				$this->setSpeed($data['speed']);
 				$this->setInitiative('stat', $data['initiative']['stat']);
 				$this->setInitiative('misc', $data['initiative']['misc']);
-				$this->setAttackBonus('base', $data['attackBonus']['base']);
-				$this->setAttackBonus('stat', $data['attackBonus']['stat']['melee'], 'melee');
-				$this->setAttackBonus('stat', $data['attackBonus']['stat']['ranged'], 'ranged');
-				$this->setAttackBonus('misc', $data['attackBonus']['misc']['melee]'], 'melee');
-				$this->setAttackBonus('misc', $data['attackBonus']['misc']['ranged'], 'ranged');
+				$attack = $data['attackBonus'] ?? [];
+				if (isset($attack['base'])) {
+					$this->setAttackBonus('base', $attack['base']);
+				}
+				foreach (['melee', 'ranged'] as $type) {
+					if (isset($attack['stat'][$type])) {
+						$this->setAttackBonus('stat', $attack['stat'][$type], $type);
+					}
+					if (isset($attack['misc'][$type])) {
+						$this->setAttackBonus('misc', $attack['misc'][$type], $type);
+					}
+				}
 
 				$this->clearVar('skills');
 				if ($data['skills'] && sizeof($data['skills'])) {
