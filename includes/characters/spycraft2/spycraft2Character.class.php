@@ -78,21 +78,33 @@
 				return false;
 		}
 
+		private static function skillNumber($value) {
+			if (!is_scalar($value)) {
+				throw new InvalidArgumentException('Skill ranks and miscellaneous modifiers must be numbers.');
+			}
+			return trim($value) === '' ? '0' : trim($value);
+		}
+
 		public static function skillEditFormat($key = 1, $skillInfo = null, $statBonus_1 = null, $statBonus_2 = null) {
-			$total_1 = $statBonus_1 + $skillInfo['ranks'] + $skillInfo['misc'];
-			$total_2 = $statBonus_2 + $skillInfo['ranks'] + $skillInfo['misc'];
+			$skillInfo ??= [];
+			$skillInfo += ['name' => '', 'stat_1' => 'str', 'stat_2' => 'n/a', 'ranks' => '', 'misc' => '', 'error' => '', 'threat' => ''];
+			// Leave malformed legacy values editable without adding them to a number.
+			$ranks = self::skillNumber($skillInfo['ranks']);
+			$misc = self::skillNumber($skillInfo['misc']);
+			$base = (is_numeric($ranks) ? $ranks : 0) + (is_numeric($misc) ? $misc : 0);
+			$hasSecond = isset(d20Character_consts::getStatNames()[$skillInfo['stat_2']]);
 ?>
-					<div class="skill clearfix sumRow">
+					<div class="skill clearfix">
 						<input type="text" name="skills[<?=$key?>][name]" value="<?=$skillInfo['name']?>" class="skill_name medText placeholder dontAdd" data-placeholder="Skill Name">
-						<span class="skill_total lrBuffer shortNum"><span id="skillTotal_<?=$key?>_1" class="skill_total_1 total addStat_<?=$skillInfo['stat_1']?>"><?=showSign($total_1)?></span>/<span id="skillTotal_<?=$key?>_2" class="skill_total_2 total addStat_<?=$skillInfo['stat_2']?>"><?=showSign($total_2)?></span></span>
+						<span class="skill_total lrBuffer shortNum"><span class="skill_total_1"><?=showSign($base + $statBonus_1)?></span><span class="skill_total_2"><?=$hasSecond ? '/' . showSign($base + $statBonus_2) : ''?></span></span>
 						<span class="skill_stat">
-							<select name="skills[<?=$key?>][stat_1]" class="abilitySelect" data-stat-hold="<?=$skillInfo['stat_1']?>" data-total-ele="skillTotal_<?=$key?>_1">
+							<select name="skills[<?=$key?>][stat_1]">
 <?			foreach (d20Character_consts::getStatNames() as $short => $stat) { ?>
 								<option value="<?=$short?>"<?=$skillInfo['stat_1'] == $short?' selected="selected"':''?>><?=ucfirst($short)?></option>
 <?			} ?>
 							</select> /
-							<select name="skills[<?=$key?>][stat_2]" class="abilitySelect" data-stat-hold="<?=$skillInfo['stat_2']?>" data-total-ele="skillTotal_<?=$key?>_2">
-								<option value="n/a"<?=$skillInfo['stat'] == 'n/a'?' selected="selected"':''?>>N/A</option>
+							<select name="skills[<?=$key?>][stat_2]">
+								<option value="n/a"<?=!$hasSecond?' selected="selected"':''?>>N/A</option>
 <?			foreach (d20Character_consts::getStatNames() as $short => $stat) { ?>
 								<option value="<?=$short?>"<?=$skillInfo['stat_2'] == $short?' selected="selected"':''?>><?=ucfirst($short)?></option>
 <?			} ?>
@@ -109,8 +121,10 @@
 
 		public function showSkillsEdit() {
 			if (sizeof($this->skills)) { foreach ($this->skills as $key => $skill) {
-				$this->skillEditFormat($key + 1, $skill, $this->getStatMod($skill['stat_1'], false), $this->getStatMod($skill['stat_2'], false));
-			} } else $this->skillEditFormat();
+				$second = $skill['stat_2'] ?? '';
+				$this->skillEditFormat($key + 1, $skill, $this->getStatMod($skill['stat_1'] ?? 'str', false),
+					isset(d20Character_consts::getStatNames()[$second]) ? $this->getStatMod($second, false) : null);
+			} } else $this->skillEditFormat(1, null, $this->getStatMod('str', false));
 		}
 
 		public function displaySkills() {
@@ -403,12 +417,30 @@
 				$this->setAttackBonus('misc', $data['attackBonus']['misc']['ranged'], 'ranged');
 				$this->setActionDie('number', $data['actionDie']['number']);
 				$this->setActionDie('type', $data['actionDie']['type']);
+				$skills = $data['skills'] ?? [];
+				if (!is_array($skills)) {
+					throw new InvalidArgumentException('Invalid skill list. Reload the editor and try again.');
+				}
+				foreach ($skills as $index => $skill) {
+					if (!isset($skill['name']) || !is_string($skill['name'])) {
+						throw new InvalidArgumentException('Incomplete skill row. Reload the editor and try again.');
+					}
+					foreach (['ranks', 'misc'] as $field) {
+						$value = self::skillNumber($skill[$field] ?? '');
+						if (!is_numeric($value) || !is_finite((float) $value)) {
+							throw new InvalidArgumentException('Skill ranks and miscellaneous modifiers must be numbers.');
+						}
+						$skills[$index][$field] = $value;
+					}
+				}
+				$data['skills'] = $skills;
+
 				$this->setExtraStats('knowledge', $data['extraStats']['knowledge']);
 				$this->setExtraStats('request', $data['extraStats']['request']);
 				$this->setExtraStats('gear', $data['extraStats']['gear']);
 
 				$this->clearVar('skills');
-				if ($data['skills'] && sizeof($data['skills'])) { foreach ($data['skills'] as $skillInfo) {
+				if (!empty($data['skills'])) { foreach ($data['skills'] as $skillInfo) {
 					$this->addSkill($skillInfo);
 				} }
 
