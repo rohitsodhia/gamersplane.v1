@@ -114,21 +114,34 @@
 		}
 
 		public function displaySkills() {
-			if ($this->skills) { foreach ($this->skills as $skill) {
-				$total_1 = $this->getStatMod($skillInfo['stat_1'], false) + $skillInfo['ranks'] + $skillInfo['misc'];
-				$total_2 = $this->getStatMod($skillInfo['stat_2'], false) + $skillInfo['ranks'] + $skillInfo['misc'];
+			if (!$this->skills) {
+				echo '<p id="noSkills">This character currently has no skills.</p>';
+				return;
+			}
+
+			$stats = d20Character_consts::getStatNames();
+			foreach ($this->skills as $index => $skill) {
+				$id = $skill['skillID'] ?? '';
+				if ($id === '') $id = 'row_' . $index;
+				$primary = $skill['stat_1'] ?? 'str';
+				if (!isset($stats[$primary])) $primary = 'str';
+				$secondary = $skill['stat_2'] ?? '';
+				$hasSecond = isset($stats[$secondary]);
+				$ranks = is_numeric($skill['ranks'] ?? '') ? (float) $skill['ranks'] : 0;
+				$misc = is_numeric($skill['misc'] ?? '') ? (float) $skill['misc'] : 0;
+				$base = $ranks + $misc;
 ?>
-					<div id="skill_<?=$skillInfo['skillID']?>" class="skill tr clearfix">
-						<span class="skill_name medText"><?=mb_convert_case($skillInfo['name'], MB_CASE_TITLE)?></span>
-						<span class="skill_total lrBuffer shortNum"><span class="skill_total_1 addStat_<?=$skillInfo['stat_1']?>"><?=showSign($total_1).'</span>'.($skillInfo['stat_2'] != '' ? "/<span class=\"skill_total_2 addStat_".$skillInfo['stat_2']."\">".showSign($total_2).'</span>' : '')?></span>
-						<span class="skill_stat lrBuffer alignCenter shortText"><?=ucwords($skillInfo['stat_1']).($skillInfo['stat_2'] != '' ? '/'.ucwords($skillInfo['stat_2']) : '')?></span>
-						<span class="skill_ranks alignCenter shortNum lrBuffer"><?=showSign($skillInfo['ranks'])?></span>
-						<span class="skill_ranks alignCenter shortNum lrBuffer"><?=showSign($skillInfo['misc'])?></span>
-						<span class="skill_ranks alignCenter medNum lrBuffer"><?=$skillInfo['error']?></span>
-						<span class="skill_ranks alignCenter medNum lrBuffer"><?=$skillInfo['threat']?></span>
+					<div id="skill_<?=htmlspecialchars($id)?>" class="skill tr clearfix">
+						<span class="skill_name medText"><?=$skill['name'] ?? ''?></span>
+						<span class="skill_total lrBuffer shortNum"><span class="skill_total_1 addStat_<?=$primary?>"><?=showSign($base + $this->getStatMod($primary, false))?></span><? if ($hasSecond) { ?>/<span class="skill_total_2 addStat_<?=$secondary?>"><?=showSign($base + $this->getStatMod($secondary, false))?></span><? } ?></span>
+						<span class="skill_stat lrBuffer alignCenter shortText"><?=ucfirst($primary) . ($hasSecond ? '/' . ucfirst($secondary) : '')?></span>
+						<span class="skill_ranks alignCenter shortNum lrBuffer"><?=showSign($ranks)?></span>
+						<span class="skill_misc alignCenter shortNum lrBuffer"><?=showSign($misc)?></span>
+						<span class="skill_error alignCenter medNum lrBuffer"><?=$skill['error'] ?? ''?></span>
+						<span class="skill_threat alignCenter medNum lrBuffer"><?=$skill['threat'] ?? ''?></span>
 					</div>
 <?
-			} } else echo "\t\t\t\t\t<p id=\"noSkills\">This character currently has no skills.</p>\n";
+			}
 		}
 
 		public function addFocus($focus) {
