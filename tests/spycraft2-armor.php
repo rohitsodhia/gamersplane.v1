@@ -6,6 +6,17 @@ ob_start();
 $sheet->showArmorEdit(1);
 preg_match_all('/name="armor\[0\]\[(\w+)\]"/', ob_get_clean(), $fields);
 checkSheet(count($fields[1]) === 8, 'armor field names');
+// Legacy data can contain a malformed row or explicitly null fields.
+foreach (['invalid', ['name' => null, 'reduction' => null, 'resist' => 0]] as $row) {
+	ob_start();
+	$sheet->armorEditFormat(2, $row);
+	$html = ob_get_clean();
+	checkSheet(str_contains($html, 'name="armor[2][name]" value=""'), 'blank legacy armor name');
+	if (is_array($row)) {
+		checkSheet(str_contains($html, 'name="armor[2][resist]" value="0"'), 'legacy resistance zero');
+	}
+}
+
 $empty = array_fill_keys($fields[1], '');
 $vest = ['name' => 'Vest', 'reduction' => '2', 'resist' => '0', 'notes' => 'Size "M"'] + $empty;
 $coat = ['name' => 'Coat', 'reduction' => '0', 'check' => '-1'] + $empty;

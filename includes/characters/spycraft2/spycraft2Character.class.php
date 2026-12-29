@@ -315,10 +315,11 @@
 		}
 
 		public function armorEditFormat($armorNum, $armorInfo = array()) {
+			if (!is_array($armorInfo)) $armorInfo = [];
 			$armorInfo['reduction'] ??= $armorInfo['reduct'] ?? '';
 			$armorInfo += array_fill_keys(self::ARMOR_FIELDS, '');
 			foreach (self::ARMOR_FIELDS as $field) {
-				$armorInfo[$field] = htmlspecialchars($armorInfo[$field], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false);
+				$armorInfo[$field] = htmlspecialchars($armorInfo[$field] ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false);
 			}
 ?>
 						<div class="armor<?=$armorNum == 1?' first':''?>">
