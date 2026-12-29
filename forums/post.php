@@ -52,7 +52,10 @@
 				if (isset($_SESSION['message'])) {
 					$post->postAs = $_SESSION['postAs'];
 					$post->message = $_SESSION['message'];
-					unset($_SESSION['message']);
+					if (($_SESSION['torDraft']['thread'] ?? null) === $threadID) {
+						$torDraft = $_SESSION['torDraft']['rows'];
+					}
+					unset($_SESSION['message'], $_SESSION['torDraft']);
 				} elseif (isset($_GET['quote'])) {
 					$quoteID = intval($_GET['quote']);
 					if ($quoteID) {
@@ -435,15 +438,14 @@
 							<option value="starwarsffg">Star Wars FFG</option>
 							<option value="fate">Fate</option>
 							<option value="fengshui">Feng Shui</option>
+							<option value="tor">The One Ring 2e</option>
 						</select>
 						<button type="submit" class="fancyButton">Add</button>
 					</div>
 					<div id="newRolls">
 <?php
-			if (isset($fillVars['rolls'])) {
-				foreach ($fillVars['rolls'] as $count => $roll) {
-					rollTR($count, (object) $roll);
-				}
+			foreach (($fillVars['rolls'] ?? $torDraft ?? []) as $count => $roll) {
+				rollTR($count, (object) $roll);
 			}
 ?>
 					</div>

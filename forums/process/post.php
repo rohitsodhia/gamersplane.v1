@@ -18,6 +18,13 @@
 	if (isset($_POST['advanced'])) {
 		$_SESSION['postAs'] = $_POST['postAs'];
 		$_SESSION['message'] = $_POST['message'];
+		// Carry unrolled TOR controls into the full editor, never a client-supplied result.
+		$_SESSION['torDraft'] = ['thread' => (int)$_POST['threadID'], 'rows' => []];
+		foreach (($_POST['rolls'] ?? []) as $row) {
+			if (($row['type'] ?? '') === 'tor') {
+				$_SESSION['torDraft']['rows'][] = array_intersect_key($row, array_flip(['type', 'reason', 'roll', 'visibility', 'options']));
+			}
+		}
 		header('Location: /forums/post/' . intval($_POST['threadID']) . '/');
 	} elseif (isset($_POST['preview'])) {
 		$_SESSION['previewVars'] = $_POST;

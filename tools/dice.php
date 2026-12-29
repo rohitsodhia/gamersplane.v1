@@ -10,6 +10,7 @@
 							<option value="starwarsffg">Star Wars FFG</option>
 							<option value="fate">Fate Dice</option>
 							<option value="fengshui">Feng Shui</option>
+							<option value="tor">The One Ring 2e</option>
 						</select>
 					</div>
 				</div>
@@ -18,6 +19,7 @@
 					<span class="dice_starwarsffg hideDiv">Star Wars FFG</span>
 					<span class="dice_fate hideDiv">Fate Dice</span>
 					<span class="dice_fengshui hideDiv">Feng Shui Dice</span>
+					<span class="dice_tor hideDiv">The One Ring 2e</span>
 				</h2>
 				<div class="dice_basic">
 					<p>Dice should be in the format<br>(number of dice)d(die type)(modifier)</p>
@@ -101,6 +103,14 @@
 						<input id="fate_count" type="text" value="4">
 						<div class="rollWrapper"><button id="fate_roll" type="submit" name="roll" class="fancyButton rollBtn">Roll</button></div>
 					</div>
+				</div>
+				<div class="dice_tor hideDiv hbdMargined">
+					<form id="torRoller" method="post" action="/tools/process/dice/">
+						<input type="hidden" name="rollType" value="tor">
+						<?php addPackage('tools'); torControls(); ?>
+						<p>Use 0 Success dice for a Feat-only roll.</p>
+						<div class="rollWrapper"><button type="submit" class="fancyButton rollBtn">Roll</button></div>
+					</form>
 				</div>
 				<div class="dice_fengshui hideDiv hbdMargined">
 					<div class="clearfix">

@@ -106,6 +106,11 @@
 								</div>
 							</div>
 <?
+		} elseif ($data->type == 'tor') {
+			if (!function_exists('torControls')) addPackage('tools');
+			echo '<div class="newRoll torRow">';
+			torControls($count, $data);
+			echo '</div>';
 		} elseif ($data->type == 'fengshui') {
 ?>
 							<div class="newRoll fengShuiRoll">
