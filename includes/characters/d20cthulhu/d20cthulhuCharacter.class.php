@@ -199,12 +199,17 @@
 
 			if (!$bypass) {
 				$this->setName($data['name']);
-				foreach ($data['class'] as $key => $value) {
-					if (strlen($value) && (int) $data['level'][$key] > 0) {
-						$data['classes'][$value] = $data['level'][$key];
+				// A submitted blank row clears the last profession. An omitted section keeps it.
+				if (is_array($data['class'] ?? null) && is_array($data['level'] ?? null)) {
+					$classes = [];
+					foreach ($data['class'] as $key => $value) {
+						$level = (int) ($data['level'][$key] ?? 0);
+						if (trim($value) !== '' && $level > 0) {
+							$classes[$value] = $level;
+						}
 					}
+					$this->setClasses($classes);
 				}
-				$this->setClasses($data['classes']);
 
 				foreach ($data['stats'] as $stat => $value) {
 					$this->setStat($stat, $value);
