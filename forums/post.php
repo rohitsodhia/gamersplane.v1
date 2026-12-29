@@ -462,7 +462,7 @@
 			$firstDeck = true;
 			foreach ($decks as $deck) {
 				$deck['deck'] = json_decode($deck['deck']);
-				if ($draws[$deck['deckID']]) {
+				if (!empty($draws[$deck['deckID']])) {
 					$draw = $draws[$deck['deckID']];
 ?>
 						<tr><td colspan="2">

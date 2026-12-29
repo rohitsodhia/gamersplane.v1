@@ -1,3 +1,35 @@
+// Zoom Map marker lines: x,y|label|color. Color is optional.
+function zoomMapMarkerIcon(value) {
+    var colors = {
+        red: '#ef4444',
+        green: '#22b65e',
+        blue: '#3688ff',
+        yellow: '#ffda26',
+        white: '#ffffff',
+        purple: '#ad65ff',
+        amber: '#f59e0b'
+    };
+    var key = (value || '').trim().toLowerCase();
+    var color = Object.prototype.hasOwnProperty.call(colors, key) ? colors[key] : key;
+    if (!/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/.test(color)) {
+        return null;
+    }
+
+    // Match Leaflet's default tip and popup anchors. A two-tone outline
+    // keeps light and dark pins visible against either kind of map.
+    var path = 'M12 39C9 32 1.5 22 1.5 12a10.5 10.5 0 1 1 21 0C22.5 22 15 32 12 39Z';
+    return L.divIcon({
+        className: 'zoommap-pin',
+        iconSize: [25, 41],
+        iconAnchor: [12, 41],
+        popupAnchor: [1, -34],
+        html: '<svg width="25" height="41" viewBox="0 0 25 41" aria-hidden="true" stroke-linejoin="round">' +
+            '<path d="' + path + '" stroke="white" stroke-width="3"/>' +
+            '<path d="' + path + '" stroke="#18212d" stroke-width="1.5" fill="' + color + '"/>' +
+            '<circle cx="12" cy="12" r="4" fill="white" stroke="#18212d"/></svg>'
+    });
+}
+
 jQuery.fn.zoommap = function (){
     $('.zoommap',this).each(function(){
         var pThis=$(this);
@@ -32,17 +64,13 @@ jQuery.fn.zoommap = function (){
                         var x=$.trim(xy[0]);
                         var y=$.trim(xy[1]);
                         var markerPos = L.latLng([ height-y, x]);
-                        var marker=L.marker(markerPos);
+                        var icon = zoomMapMarkerIcon(bits[2]);
+                        var marker = L.marker(markerPos, icon ? {icon: icon} : {});
                         var label=bits.length>=1 && $.trim(bits[1]);
                         if(label){
                             marker.bindPopup(label);
                         }
                         marker.addTo(map);
-                        var labelClass=bits.length>=2 && $.trim(bits[2]);
-                        if(labelClass){
-                            marker._icon.className+=(' leaflet-div-icon-'+labelClass.toLowerCase());
-                        }
-
                         if(!setInitialZoom){
                             map.setView([height-y,x], initialZoom ?? -1);
                             setInitialZoom=true;

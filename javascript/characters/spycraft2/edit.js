@@ -5,14 +5,16 @@ $(function() {
 		e.preventDefault();
 
 		$(this).parent().remove();
-		if ($('.focus').size() == 0) $('#addFocus').click();
+		if (!$('#focusList .focus').length) $('#addFocus').click();
 	}).on('click', '#addFocus', function (e) {
 		e.preventDefault();
 
 		nextFocusCount += 1;
 		$.post('/characters/ajax/spycraft2/addFocus/', { key: nextFocusCount }, function (data) {
-			$newFocus = $(data);
-			$newFocus.appendTo('#focusList').prettify().find('.focus_name').placeholder().autocomplete('/characters/ajax/autocomplete/', { type: 'focus', characterID: characterID, system: system }).find('input').focus();
+			var $newFocus = $(data);
+			var $name = $newFocus.appendTo('#focusList').prettify().find('.focus_name').placeholder();
+			$name.autocomplete('/characters/ajax/autocomplete/', { type: 'focus', characterID: characterID, system: system });
+			$name.focus();
 		});
 	}).on('click', '.focus_notesLink', function(e) {
 		e.preventDefault();

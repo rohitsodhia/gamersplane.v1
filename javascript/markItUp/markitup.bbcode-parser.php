@@ -416,7 +416,8 @@ function BBCode2Html($text, $proxyImgurImages = null) {
 			$mapLink=preg_replace('/^[\s]*(--).*?$/ms', '',$matches[1]); 	//remove -- comments
 			$mapLink=preg_replace('/\s+/', '',$mapLink);					//remove spaces
 			$mapParts = parse_url($mapLink);
-			if ($proxyImgurImages && is_array($mapParts)
+			// OtFBM fetches the background itself, independently of the viewer's image preference.
+			if (getenv('IMGUR_PROXY_PROVIDER') === 'duckduckgo' && is_array($mapParts)
 				&& isset($mapParts['scheme'], $mapParts['host'])
 				&& in_array(strtolower($mapParts['scheme']), ['http', 'https'], true)
 				&& strtolower($mapParts['host']) === 'otfbm.io'
@@ -557,8 +558,10 @@ function BBCode2Html($text, $proxyImgurImages = null) {
 			foreach ($npcRows as $npcRow){
 				$npcElements=explode('|',$npcRow,2);
 				if(count($npcElements) == 2){
-					$avatar = proxyImgurImageUrl($npcElements[1], $proxyImgurImages);
-					$ret=$ret."<div class='npcList_item'><img class='npcList_itemAvatar' data-avatar='".$npcElements[1]."' src='".$avatar."'/><div class='npcList_itemName'>".$npcElements[0]."</div></div>";
+					$name = trim($npcElements[0]);
+					$url = trim($npcElements[1]);
+					$avatar = proxyImgurImageUrl($url, $proxyImgurImages);
+					$ret=$ret."<div class='npcList_item'><img class='npcList_itemAvatar' data-avatar='".$url."' src='".$avatar."'/><div class='npcList_itemName'>".$name."</div></div>";
 				}
 			}
 

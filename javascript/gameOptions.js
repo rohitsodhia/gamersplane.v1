@@ -188,6 +188,25 @@ $(function () {
 
                             if(rule.content) {
                                 matchedDice.each(function(){$(this).attr('title',$(this).text()).text(rule.content);});
+                                // Color individual symbols while leaving subtotals and effects as plain text.
+                                if (rule.symbolStyles && typeof rule.content === 'string') {
+                                    matchedDice.each(function () {
+                                        var face = $(this).empty();
+                                        // Keep emoji variation selectors attached to their symbol.
+                                        rule.content.split(/(\s+)/).forEach(function (symbol) {
+                                            var tile = rule.symbolStyles[symbol];
+                                            if (tile && typeof tile.glyph === 'string' && /^#[0-9a-f]{6}$/i.test(tile.ink)) {
+                                                $('<span class="rollSymbol" role="img"></span>')
+                                                    .toggleClass('darkStone', tile.dark === true)
+                                                    .css('color', tile.ink)
+                                                    .attr({'title': tile.label, 'aria-label': tile.label})
+                                                    .text(tile.glyph).appendTo(face);
+                                            } else {
+                                                face.append(document.createTextNode(symbol));
+                                            }
+                                        });
+                                    });
+                                }
                             }
 
                             if(rule.contentAppend){
