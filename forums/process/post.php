@@ -138,7 +138,7 @@
 
 		$formErrors->clearErrors();
 
-		if ($_POST['new']) {
+		if (!empty($_POST['new'])) {
 			$forumID = intval($_POST['new']);
 			$threadManager = new ThreadManager(null, $forumID);
 			if (!isset($threadManager->forumManager->forums[$forumID])) forumPostUnavailable();
@@ -181,7 +181,7 @@
 			} else {
 				$postID = saveForumPost($threadManager, $post);
 			}
-		} elseif ($_POST['threadID']) {
+		} elseif (!empty($_POST['threadID'])) {
 			$threadID = intval($_POST['threadID']);
 
 			$post->setThreadID($threadID);
@@ -199,7 +199,7 @@
 			} else {
 				$postID = saveForumPost($threadManager, $post);
 			}
-		} elseif ($_POST['edit']) {
+		} elseif (!empty($_POST['edit'])) {
 			$threadManager = new ThreadManager($post->getThreadID());
 			if (!$threadManager->thread) forumPostUnavailable();
 			$firstPost = $threadManager->getThreadProperty('firstPostID') == $post->getPostID() ? true : false;
@@ -257,11 +257,6 @@
 					$threadManager->thread->setAllowRolls(isset($_POST['allowRolls']) && $threadManager->getPermissions('addRolls') ? true : false);
 					$threadManager->thread->setAllowDraws(isset($_POST['allowDraws']) && $threadManager->getPermissions('addDraws') ? true : false);
 					$threadManager->thread->setDiscordWebhook(isset($_POST['discordWebhook']) && $threadManager->getPermissions('moderate') ? $_POST['discordWebhook'] : null);
-
-				} else {
-					$allowRolls = $postInfo['allowRolls'];
-					$allowDraws = $postInfo['allowDraws'];
-
 				}
 
 				saveForumPost($threadManager, $post, !$minorChange, $firstPost && isset($_POST['deletePoll']));
