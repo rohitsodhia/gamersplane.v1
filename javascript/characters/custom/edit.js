@@ -3,7 +3,7 @@ $(function () {
         if(!params.notes){
             $.get( '/forums/thread/21532/?pageSize=10000', function( data ) {
                 var templateList=$('#templateList');
-                $('.post .spoiler.snippet:not(.charsheet)', $(data)).each(function(){
+                $('.post .spoiler.snippet:not(.charsheet)', $(data)).not('.charsheet .snippet').each(function(){
                     var spoiler=$(this);
                     var snippetTitle=$('.snippetName',spoiler).text();
                     $('<option></option>').text(snippetTitle).data('snippetidx',spoiler.data('snippetidx')).data('postid',spoiler.closest('.postBlock').data('postid')).appendTo(templateList);

@@ -1,0 +1,42 @@
+<!doctype html>
+<title>Custom sheet template regression #284</title>
+<span id="loadTemplate" style="display:none"><select id="templateList"><option>--load template--</option></select></span>
+<textarea class="markItUp"></textarea>
+<pre id="result">Running...</pre>
+<div id="library" hidden>
+    <div class="postBlock" data-postid="41"><div class="post">
+        <blockquote class="spoiler closed charsheet"><div class="hidden">
+            <blockquote class="spoiler closed snippet" data-snippetidx="0"><span class="snippetName">Spell Book</span></blockquote>
+            <blockquote class="spoiler closed snippet" data-snippetidx="1"><span class="snippetName"></span></blockquote>
+        </div></blockquote>
+        <blockquote class="spoiler closed snippet" data-snippetidx="2"><span class="snippetName">Wizard</span></blockquote>
+    </div></div>
+    <div class="postBlock" data-postid="42"><div class="post">
+        <blockquote class="spoiler closed snippet" data-snippetidx="0"><span class="snippetName">Bard</span></blockquote>
+    </div></div>
+</div>
+<script src="../javascript/jquery.min.js"></script>
+<script src="../javascript/characters/custom/edit.js"></script>
+<script>
+var API_HOST = '';
+$(function () {
+    function check(ok, message) {
+        if (!ok) {
+            $('#result').text('FAIL: ' + message);
+            throw new Error(message);
+        }
+    }
+    $.get = function (url, done) { done($('#library').html()); };
+    $.ajax = function (request) {
+        check(request.data.postID === 41 && request.data.snippetIdx === 2, 'original post and index');
+        request.success({success: true, bbcode: '[b]Wizard[/b]'});
+    };
+    $(document).trigger('gp.characterloaded', [{notes: ''}]);
+    var names = $('#templateList option').map(function () { return this.text; }).get();
+    check(names.join('|') === '--load template--|Bard|Wizard', JSON.stringify(names));
+    check($('#loadTemplate').is(':visible'), 'template menu visible');
+    $('#templateList').val('Wizard').change();
+    check($('textarea').val() === '[b]Wizard[/b]', 'template loaded');
+    $('#result').text('PASS: standalone templates sorted, nested snippets excluded, original post and index loaded');
+});
+</script>
