@@ -242,9 +242,9 @@
 							<label class="shortText alignCenter lrBuffer">Damage</label>
 						</div>
 						<div class="tr">
-							<span class="weapon_name medText lrBuffer"><?=$weapon['name']?></span>
-							<span class="weapons_ab shortText lrBuffer alignCenter"><?=$weapon['ab']?></span>
-							<span class="weapon_damage shortText lrBuffer alignCenter"><?=$weapon['damage']?></span>
+							<span class="weapon_name medText lrBuffer"><?=$weapon['name'] ?? ''?></span>
+							<span class="weapons_ab shortText lrBuffer alignCenter"><?=$weapon['ab'] ?? ''?></span>
+							<span class="weapon_damage shortText lrBuffer alignCenter"><?=$weapon['damage'] ?? ''?></span>
 						</div>
 						<div class="tr labelTR weapon_secondRow">
 							<label class="shortText alignCenter lrBuffer">Recoil</label>
@@ -254,17 +254,17 @@
 							<label class="shortNum alignCenter lrBuffer">Size</label>
 						</div>
 						<div class="tr weapon_secondRow">
-							<span class="weapon_recoil shortText lrBuffer alignCenter"><?=$weaponInfo['recoil']?></span>
-							<span class="weapon_et shortText lrBuffer alignCenter"><?=$weaponInfo['et']?></span>
-							<span class="weapon_range shortText lrBuffer alignCenter"><?=$weaponInfo['range']?></span>
-							<span class="weapon_type shortText lrBuffer alignCenter"><?=$weaponInfo['type']?></span>
-							<span class="weapon_size shortText lrBuffer alignCenter"><?=$weaponInfo['size']?></span>
+							<span class="weapon_recoil shortText lrBuffer alignCenter"><?=$weapon['recoil'] ?? ''?></span>
+							<span class="weapon_et shortText lrBuffer alignCenter"><?=$weapon['et'] ?? ''?></span>
+							<span class="weapon_range shortText lrBuffer alignCenter"><?=$weapon['range'] ?? ''?></span>
+							<span class="weapon_type shortText lrBuffer alignCenter"><?=$weapon['type'] ?? ''?></span>
+							<span class="weapon_size shortText lrBuffer alignCenter"><?=$weapon['size'] ?? ''?></span>
 						</div>
 						<div class="tr labelTR">
 							<label class="lrBuffer">Notes</label>
 						</div>
 						<div class="tr">
-							<span class="weapon_notes lrBuffer"><?=$weapon['notes']?></span>
+							<span class="weapon_notes lrBuffer"><?=$weapon['notes'] ?? ''?></span>
 						</div>
 					</div>
 <?
