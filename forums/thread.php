@@ -355,6 +355,7 @@
 
 <?php
 	if ($threadManager->canReply()) {
+		$currentChar = null;
 		$characters = [];
 		$playerCharacters = [];
 		if ($gameID) {

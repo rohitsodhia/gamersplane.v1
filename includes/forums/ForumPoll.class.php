@@ -82,7 +82,7 @@
 		public function savePoll($threadID = null) {
 			global $mysql;
 
-			if (strlen($this->question) == 0 || sizeof($this->options) == 0) return null;
+			if (($this->question ?? '') === '' || sizeof($this->options) == 0) return null;
 
 			if ($threadID != null) {
 				$this->threadID = intval($threadID);
