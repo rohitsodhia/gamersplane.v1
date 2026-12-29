@@ -77,6 +77,14 @@
 				<label class="textLabel">Type</label>
 				<combobox data="charTypes" value="newChar.charType" select></combobox>
 			</div> -->
-			<div class="tr buttonPanel"><button type="submit" name="create" class="fancyButton">Create</button></div>
+			<div ng-if="!loadingSystems && !systems.length" role="alert" class="alertBox_error">
+				No character systems are available.
+				<button type="button" ng-click="loadSystems()">Retry loading systems</button>
+			</div>
+			<div ng-if="createError" role="alert" class="alertBox_error" ng-bind="createError"></div>
+			<div class="tr buttonPanel">
+				<button type="submit" name="create" class="fancyButton" ng-disabled="loadingSystems || !systems.length || creating"
+					ng-bind="loadingSystems ? 'Loading systems...' : creating ? 'Creating...' : 'Create'">Create</button>
+			</div>
 		</form>
 <?	require_once(FILEROOT.'/footer.php'); ?>
