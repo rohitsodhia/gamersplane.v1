@@ -370,10 +370,15 @@
 		public function save($bypass = false) {
 			$data = $_POST;
 
-			if (!$bypass) {
+			if (!$bypass && $this->applyLegacyForm($data, isset(
+				$data['race'], $data['stats'], $data['saves'], $data['hp']['current'], $data['hp']['maximum'],
+				$data['recoveries']['current'], $data['recoveries']['maximum'], $data['recoveryRoll'],
+				$data['uniqueThing'], $data['iconRelationships'], $data['basicAttacks'], $data['items']
+			))) {
 				$this->setName($data['name']);
 				$this->setRace($data['race']);
-				foreach ($data['class'] as $key => $value) if (strlen($value) && (int) $data['level'][$key] > 0) $data['classes'][$value] = $data['level'][$key];
+				$data['classes'] = [];
+				foreach ($data['class'] ?? [] as $key => $value) if (strlen($value) && (int) $data['level'][$key] > 0) $data['classes'][$value] = $data['level'][$key];
 				$this->setClasses($data['classes']);
 
 				foreach ($data['stats'] as $stat => $value)
@@ -391,22 +396,22 @@
 				$this->setIconRelationships($data['iconRelationships']);
 
 				$this->clearVar('backgrounds');
-				if ($data['backgrounds'] && sizeof($data['backgrounds']))
+				if (!empty($data['backgrounds']))
 					foreach ($data['backgrounds'] as $backgroundInfo)
 						$this->addBackground($backgroundInfo);
 
 				$this->clearVar('feats');
-				if ($data['feats'] && sizeof($data['feats']))
+				if (!empty($data['feats']))
 					foreach ($data['feats'] as $featInfo)
 						$this->addFeat($featInfo);
 
 				$this->clearVar('abilitiesTalents');
-				if ($data['abilitiesTalents'] && sizeof($data['abilitiesTalents']))
+				if (!empty($data['abilitiesTalents']))
 					foreach ($data['abilitiesTalents'] as $info)
 						$this->addAbilitiesTalents($info);
 
 				$this->clearVar('powers');
-				if ($data['powers'] && sizeof($data['powers']))
+				if (!empty($data['powers']))
 					foreach ($data['powers'] as $info)
 						$this->addPower($info);
 
@@ -415,8 +420,8 @@
 						$this->setBasicAttack($type, $key, $value);
 
 				$this->clearVar('attacks');
-				if ($data['attacks'] && sizeof($data['attacks']))
-					foreach ($data['attacks'] as $info)
+				if (!empty($data['attacks']))
+					foreach ($data['attacks'] ?? [] as $info)
 						$this->addAttack($info);
 
 				$this->setItems($data['items']);

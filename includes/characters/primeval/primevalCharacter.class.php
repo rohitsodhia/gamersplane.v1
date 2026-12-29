@@ -34,7 +34,7 @@
 		}
 
 		public function setAttributes($attribute, $key, $value = '') {
-			if (property_exists($this->attributes, $attribute) && in_array($key, ['starting', 'current'])) {
+			if (isset($this->attributes[$attribute]) && in_array($key, ['starting', 'current'])) {
 				$value = (int) $value;
 				if ($value >= 0) {
 					$this->attributes[$attribute][$key] = $value;
@@ -46,8 +46,8 @@
 
 		public function getAttributes($attribute = null, $key = null) {
 			if ($attribute == null) {
-				return $this->attribute;
-			} elseif (property_exists($this->attributes, $attribute)) {
+				return $this->attributes;
+			} elseif (isset($this->attributes[$attribute])) {
 				if (in_array($key, ['starting', 'current'])) {
 					return $this->attributes[$attribute][$key];
 				} elseif ($key == null) {
@@ -91,7 +91,7 @@
 								<a href="" class="addItem" data-type="<?=$skill?>">[ Add Subskill ]</a>
 								<div class="subskills">
 <?
-				if (sizeof($skillData['subskills'])) {
+				if (!empty($skillData['subskills'])) {
 					$key = 1;
 					foreach ($skillData['subskills'] as $subskill) {
 						$this->skillEditFormat($key++, $skill, $subskill);
@@ -114,7 +114,7 @@
 						</div>
 						<div class="subskills">
 <?
-				if (sizeof($skillData['subskills'])) {
+				if (!empty($skillData['subskills'])) {
 					foreach ($skillData['subskills'] as $subskill) {
 ?>
 							<div class="subskill">
@@ -132,8 +132,8 @@
 		}
 
 		public function addSkill($name, $skillData) {
-			$skill = ['value' => (int) $skillData['value']];
-			if (sizeof($skillData['subskills'])) {
+			$skill = ['value' => (int) $skillData['value'], 'subskills' => []];
+			if (!empty($skillData['subskills'])) {
 				foreach ($skillData['subskills'] as $subskill) {
 					if (strlen($subskill['name'])) {
 						newItemized('skill', $subskill['name'], $this::SYSTEM);
@@ -160,7 +160,7 @@
 		}
 
 		public function showTraitsEdit($type) {
-			if (sizeof($this->traits[$type])) {
+			if (!empty($this->traits[$type])) {
 				foreach ($this->traits[$type] as $key => $trait) {
 					$this->traitEditFormat($key + 1, $type, $trait);
 				}
@@ -212,7 +212,9 @@
 		public function save($bypass = false) {
 			$data = $_POST;
 
-			if (!$bypass) {
+			if (!$bypass && $this->applyLegacyForm($data, isset(
+				$data['attributes'], $data['storyPoints'], $data['skills'], $data['equipment']
+			))) {
 				$this->setName($data['name']);
 				foreach ($data['attributes'] as $attribute => $values) {
 					$this->setAttributes($attribute, 'starting', $values['starting']);
@@ -221,14 +223,14 @@
 				$this->setStoryPoints($data['storyPoints']);
 
 				$this->clearVar('skills');
-				if ($data['skills'] && sizeof($data['skills'])) {
+				if (!empty($data['skills'])) {
 					foreach ($data['skills'] as $skillName => $skillInfo) {
 						$this->addSkill($skillName, $skillInfo);
 					}
 				}
 
 				$this->clearVar('traits');
-				if ($data['traits'] && sizeof($data['traits'])) {
+				if (!empty($data['traits'])) {
 					foreach ($data['traits'] as $type => $traits) {
 						foreach ($traits as $traitInfo) {
 							$this->addTrait($type, $traitInfo);

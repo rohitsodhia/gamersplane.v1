@@ -351,11 +351,18 @@
 		public function save($bypass = false) {
 			$data = $_POST;
 
-			if (!$bypass) {
+			if (!$bypass && $this->applyLegacyForm($data, isset(
+				$data['race'], $data['size'], $data['alignment'], $data['stats'], $data['saves'],
+				$data['hp']['total'], $data['damageReduction'], $data['ac'], $data['initiative']['stat'],
+				$data['initiative']['misc'], $data['attackBonus']['base'], $data['attackBonus']['stat']['melee'],
+				$data['attackBonus']['stat']['ranged'], $data['attackBonus']['misc']['melee'],
+				$data['attackBonus']['misc']['ranged'], $data['items'], $data['spells']
+			))) {
 				$this->setName($data['name']);
 				$this->setRace($data['race']);
 				$this->setSize($data['size']);
-				foreach ($data['class'] as $key => $value) {
+				$data['classes'] = [];
+				foreach ($data['class'] ?? [] as $key => $value) {
 					if (strlen($value) && (int) $data['level'][$key] > 0) {
 						$data['classes'][$value] = $data['level'][$key];
 					}
@@ -385,26 +392,26 @@
 				$this->setAttackBonus('misc', $data['attackBonus']['misc']['ranged'], 'ranged');
 
 				$this->clearVar('skills');
-				if ($data['skills'] && sizeof($data['skills'])) {
+				if (!empty($data['skills'])) {
 					foreach ($data['skills'] as $skillInfo) {
 						$this->addSkill($skillInfo);
 					}
 				}
 
 				$this->clearVar('feats');
-				if ($data['feats'] && sizeof($data['feats'])) {
+				if (!empty($data['feats'])) {
 					foreach ($data['feats'] as $featInfo){
 						$this->addFeat($featInfo);
 					}
 				}
 
 				$this->clearVar('weapons');
-				foreach ($data['weapons'] as $weapon) {
+				foreach ($data['weapons'] ?? [] as $weapon) {
 					$this->addWeapon($weapon);
 				}
 
 				$this->clearVar('armor');
-				foreach ($data['armor'] as $armor) {
+				foreach ($data['armor'] ?? [] as $armor) {
 					$this->addArmor($armor);
 				}
 

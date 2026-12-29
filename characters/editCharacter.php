@@ -61,6 +61,9 @@
 <?php		$character->showEdit(); ?>
 			</div>
 
+<?php		if (!$angular) { ?>
+			<input type="hidden" name="completeSheet" value="1">
+<?php		} ?>
 			<div id="submitDiv">
 				<button type="submit" name="save" class="fancyButton dontExit">Save</button>
 				<button type="submit" name="saveAndExit" class="fancyButton">Save and Exit</button>

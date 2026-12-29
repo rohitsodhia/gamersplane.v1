@@ -154,7 +154,10 @@
 			$data = $_POST;
 			$system = $this::SYSTEM;
 
-			if (!isset($data['create']) && !$bypass) {
+			if (!$bypass && $this->applyLegacyForm($data, isset(
+				$data['traits'], $data['derivedTraits'], $data['edge_hind'], $data['wounds'], $data['fatigue'],
+				$data['injuries'], $data['weapons'], $data['equipment']
+			))) {
 				$this->setName($data['name']);
 				foreach ($data['traits'] as $trait => $value) {
 					$this->setTrait($trait, $value);
@@ -164,7 +167,7 @@
 				}
 
 				$this->clearVar('skills');
-				if ($data['skills'] && sizeof($data['skills'])) {
+				if (!empty($data['skills'])) {
 					foreach ($data['skills'] as $trait => $skillInfos) {
 						foreach ($skillInfos as $skillInfo) {
 							$this->addSkill(array_merge(['trait' => $trait], $skillInfo));

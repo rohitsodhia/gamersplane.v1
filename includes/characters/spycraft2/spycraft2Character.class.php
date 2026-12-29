@@ -144,7 +144,7 @@
 			if ($focusInfo == null) $focusInfo = array('name' => '', 'forte' => false);
 ?>
 						<div class="focus tr clearfix">
-							<input type="checkbox" name="focuses[<?=$key?>][forte]"<?=$focusInfo['forte']?' checked="checked"':''?>>
+							<input type="checkbox" name="focuses[<?=$key?>][forte]"<?=!empty($focusInfo['forte'])?' checked="checked"':''?>>
 							<input type="text" name="focuses[<?=$key?>][name]" value="<?=$focusInfo['name']?>" class="focus_name">
 							<a href="" class="focus_remove sprite cross lrBuffer" aria-label="Remove Focus"></a>
 						</div>
@@ -165,7 +165,7 @@
 				foreach ($this->focuses as $focusInfo) {
 ?>
 						<div id="focus_<?=$focusInfo['focusID']?>" class="focus tr clearfix">
-							<span class="shortNum alignCenter"><?=$focusInfo['forte']?'<div class="sprite check"></div>':''?></span>
+							<span class="shortNum alignCenter"><?=!empty($focusInfo['forte'])?'<div class="sprite check"></div>':''?></span>
 							<span class="focus_name"><?=$focusInfo['name']?></span>
 						</div>
 <?
@@ -377,10 +377,20 @@
 			global $mysql;
 			$data = $_POST;
 
-			if (!$bypass) {
+			if (!$bypass && $this->applyLegacyForm($data, isset(
+				$data['codename'], $data['talent'], $data['specialty'], $data['stats'], $data['saves'],
+				$data['hp']['vitality'], $data['hp']['wounds'], $data['hp']['subdual'], $data['hp']['stress'],
+				$data['ac'], $data['initiative']['stat'], $data['initiative']['misc'],
+				$data['attackBonus']['base'], $data['attackBonus']['stat']['melee'],
+				$data['attackBonus']['stat']['ranged'], $data['attackBonus']['misc']['melee'],
+				$data['attackBonus']['misc']['ranged'], $data['actionDie']['number'], $data['actionDie']['type'],
+				$data['extraStats']['knowledge'], $data['extraStats']['request'], $data['extraStats']['gear'],
+				$data['items']
+			))) {
 				$this->setName($data['name']);
 				$this->setCodename($data['codename']);
-				foreach ($data['class'] as $key => $value) if (strlen($value) && (int) $data['level'][$key] > 0) $data['classes'][$value] = $data['level'][$key];
+				$data['classes'] = [];
+				foreach ($data['class'] ?? [] as $key => $value) if (strlen($value) && (int) $data['level'][$key] > 0) $data['classes'][$value] = $data['level'][$key];
 				$this->setClasses($data['classes']);
 				$this->setTalent($data['talent']);
 				$this->setSpecialty($data['specialty']);
@@ -408,20 +418,20 @@
 				$this->setExtraStats('gear', $data['extraStats']['gear']);
 
 				$this->clearVar('skills');
-				if ($data['skills'] && sizeof($data['skills'])) { foreach ($data['skills'] as $skillInfo) {
+				if (!empty($data['skills'])) { foreach ($data['skills'] as $skillInfo) {
 					$this->addSkill($skillInfo);
 				} }
 
 				$this->clearVar('focuses');
-				if ($data['focuses'] && sizeof($data['focuses'])) { foreach ($data['focuses'] as $focusInfo) {
+				if (!empty($data['focuses'])) { foreach ($data['focuses'] as $focusInfo) {
 					$this->addFocus($focusInfo);
 				} }
 
 				$this->clearVar('weapons');
-				foreach ($data['weapons'] as $weapon) $this->addWeapon($weapon);
+				foreach ($data['weapons'] ?? [] as $weapon) $this->addWeapon($weapon);
 
 				$this->clearVar('armor');
-				foreach ($data['armor'] as $armor) $this->addArmor($armor);
+				foreach ($data['armor'] ?? [] as $armor) $this->addArmor($armor);
 
 				$this->setItems($data['items']);
 				$this->setNotes($data['notes']);

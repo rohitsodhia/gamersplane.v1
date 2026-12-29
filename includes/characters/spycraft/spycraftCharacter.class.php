@@ -321,10 +321,18 @@
 		public function save($bypass = false) {
 			$data = $_POST;
 
-			if (!$bypass) {
+			if (!$bypass && $this->applyLegacyForm($data, isset(
+				$data['codename'], $data['department'], $data['stats'], $data['saves'], $data['hp']['vitality'],
+				$data['hp']['wounds'], $data['speed'], $data['ac'], $data['initiative']['stat'],
+				$data['initiative']['misc'], $data['attackBonus']['base'], $data['attackBonus']['stat']['melee'],
+				$data['attackBonus']['stat']['ranged'], $data['attackBonus']['misc']['melee'],
+				$data['attackBonus']['misc']['ranged'], $data['actionDie']['number'], $data['actionDie']['type'],
+				$data['extraStats']['inspiration'], $data['extraStats']['education'], $data['items']
+			))) {
 				$this->setName($data['name']);
 				$this->setCodename($data['codename']);
-				foreach ($data['class'] as $key => $value) if (strlen($value) && (int) $data['level'][$key] > 0) $data['classes'][$value] = $data['level'][$key];
+				$data['classes'] = [];
+				foreach ($data['class'] ?? [] as $key => $value) if (strlen($value) && (int) $data['level'][$key] > 0) $data['classes'][$value] = $data['level'][$key];
 				$this->setClasses($data['classes']);
 				$this->setDepartment($data['department']);
 
@@ -349,20 +357,20 @@
 				$this->setExtraStats('education', $data['extraStats']['education']);
 
 				$this->clearVar('skills');
-				if ($data['skills'] && sizeof($data['skills'])) { foreach ($data['skills'] as $skillInfo) {
+				if (!empty($data['skills'])) { foreach ($data['skills'] as $skillInfo) {
 					$this->addSkill($skillInfo);
 				} }
 
 				$this->clearVar('feats');
-				if ($data['feats'] && sizeof($data['feats'])) { foreach ($data['feats'] as $featInfo) {
+				if (!empty($data['feats'])) { foreach ($data['feats'] as $featInfo) {
 					$this->addFeat($featInfo);
 				} }
 
 				$this->clearVar('weapons');
-				foreach ($data['weapons'] as $weapon) $this->addWeapon($weapon);
+				foreach ($data['weapons'] ?? [] as $weapon) $this->addWeapon($weapon);
 
 				$this->clearVar('armor');
-				foreach ($data['armor'] as $armor) $this->addArmor($armor);
+				foreach ($data['armor'] ?? [] as $armor) $this->addArmor($armor);
 
 				$this->setItems($data['items']);
 				$this->setNotes($data['notes']);
