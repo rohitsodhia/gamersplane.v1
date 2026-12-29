@@ -96,7 +96,10 @@
 		public function save($bypass = false) {
 			$data = $_POST;
 
-			if (!$bypass) {
+			if (!$bypass && $this->applyLegacyForm($data, isset(
+				$data['attributes'], $data['skills'], $data['merits'], $data['flaws'], $data['traits'],
+				$data['weapons'], $data['equipment']
+			))) {
 				$this->setName($data['name']);
 				foreach ($data['attributes'] as $attribute => $value) 
 					$this->setAttribute($attribute, $value);

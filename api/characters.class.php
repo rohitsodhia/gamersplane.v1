@@ -286,7 +286,11 @@
 				$character->load();
 				$charPermissions = $character->checkPermissions($currentUser->userID);
 				if ($charPermissions == 'edit') {
-					$character->save();
+					try {
+						$character->save();
+					} catch (InvalidArgumentException $error) {
+						displayJSON(['failed' => true, 'errors' => [$error->getMessage()]]);
+					}
 
 					displayJSON(['success' => true, 'saved' => true, 'characterID' => $characterID]);
 				} else {

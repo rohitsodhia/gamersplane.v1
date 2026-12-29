@@ -1,6 +1,6 @@
 				<div id="name" class="tr">
 					<label class="textLabel leftLabel">Name:</label>
-					<input type="text" name="name" maxlength="50" value="<?=$charInfo['name']?>" class="medText">
+					<input type="text" name="name" maxlength="50" value="<?=$this->getName()?>" class="medText">
 				</div>
 				
 				<div id="attributes">

@@ -14,8 +14,8 @@
 		protected $created = null;
 		protected $library = ['inLibrary' => false, 'views' => 0];
 		protected $game = null;
-		protected $name;
-		protected $notes;
+		protected $name = '';
+		protected $notes = '';
 
 		protected $linkedTables = [];
 		protected $dbIgnore = [
@@ -116,6 +116,34 @@
 
 		public function showSheet() {
 			require_once(FILEROOT . '/characters/' . $this::SYSTEM . '/sheet.php');
+		}
+
+		// A complete form owns its unchecked boxes and deleted rows. Text-only
+		// patches must never enter the sheet's replace-all save logic.
+		protected function applyLegacyForm($data, $hasRequiredFields, $name = 'name') {
+			$fields = array_diff_key($data, array_flip(['characterID', 'system', 'save', 'saveAndExit']));
+			if (!$this->characterID && !array_diff_key($fields, array_flip(['label', 'charType', 'create']))) {
+				return false;
+			}
+			if ((isset($data[$name]) && !is_string($data[$name])) || (isset($data['notes']) && !is_string($data['notes']))) {
+				throw new InvalidArgumentException('Invalid name or notes. No changes were saved.');
+			}
+			if ($fields && !array_diff_key($fields, array_flip([$name, 'notes']))) {
+				if (isset($fields[$name])) {
+					$this->setName($fields[$name]);
+				}
+				if (isset($fields['notes'])) {
+					$this->setNotes($fields['notes']);
+				}
+				return false;
+			}
+
+			// The marker follows all controls, so a truncated POST cannot clear rows.
+			if ((isset($data['characterID']) && ($data['completeSheet'] ?? '') !== '1')
+				|| !isset($data[$name], $data['notes']) || !$hasRequiredFields) {
+				throw new InvalidArgumentException('Incomplete character sheet. No changes were saved. Reload the editor and try again.');
+			}
+			return true;
 		}
 
 		public function showEdit() {

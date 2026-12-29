@@ -114,10 +114,17 @@
 			return $this->items;
 		}
 
+		public function setNotes($notes) {
+			$this->notes = $notes;
+		}
+
 		public function save($bypass = false) {
 			$data = $_POST;
 
-			if (!$bypass) {
+			if (!$bypass && $this->applyLegacyForm($data, isset(
+				$data['stats'], $data['damage'], $data['speed'], $data['languages'], $data['advantages'],
+				$data['disadvantages'], $data['skills'], $data['items']
+			))) {
 				$this->setName($data['name']);
 
 				foreach ($data['stats'] as $stat => $value) {
@@ -135,7 +142,7 @@
 				$this->disadvantages = $data['disadvantages'];
 				$this->skills = $data['skills'];
 				$this->items = $data['items'];
-				$this->notes = $data['notes'];
+				$this->setNotes($data['notes']);
 			}
 
 			parent::save();

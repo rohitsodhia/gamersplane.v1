@@ -145,7 +145,11 @@
 		public function save($bypass = false) {
 			$data = $_POST;
 
-			if (!$bypass) {
+			if (!$bypass && $this->applyLegacyForm($data, isset(
+				$data['metatype'], $data['stats'], $data['qualities'], $data['damage'], $data['skills'],
+				$data['spells'], $data['weapons'], $data['armor'], $data['augments'], $data['contacts'],
+				$data['items']
+			))) {
 				$this->setName($data['name']);
 				$this->setMetatype($data['metatype']);
 				foreach ($data['stats'] as $stat => $value) {

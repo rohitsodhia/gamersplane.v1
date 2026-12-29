@@ -119,7 +119,10 @@
 		public function save($bypass = false) {
 			$data = $_POST;
 
-			if (!$bypass) {
+			if (!$bypass && $this->applyLegacyForm($data, isset(
+				$data['stats'], $data['edge_hind'], $data['nightmare'], $data['wounds'], $data['wind'],
+				$data['weapons'], $data['arcane'], $data['equipment']
+			))) {
 				$this->setName($data['name']);
 				foreach ($data['stats'] as $stat => $value) {
 					$this->setStat($stat, 'dice', $value['numDice'].'d'.$value['typeDice']);

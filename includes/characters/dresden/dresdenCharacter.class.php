@@ -128,7 +128,12 @@
 			$data = $_POST;
 			$system = $this::SYSTEM;
 
-			if (!isset($data['create']) && !$bypass) {
+			if (!$bypass && $this->applyLegacyForm($data, isset(
+				$data['template'], $data['powerLevel'], $data['fatePoints']['current'],
+				$data['fatePoints']['refresh'], $data['fatePoints']['adjustedRefresh'], $data['highConcept'],
+				$data['trouble'], $data['phases'], $data['skillCap'], $data['skillPoints']['spent'],
+				$data['skillPoints']['available'], $data['stressCap'], $data['consequences']
+			))) {
 				$this->setName($data['name']);
 				$this->setTemplate($data['template']);
 				$this->setPowerLevel($data['powerLevel']);
@@ -144,12 +149,12 @@
 				}
 
 				$this->clearVar('aspects');
-				if ($data['aspects'] && sizeof($data['aspects'])) {
+				if (!empty($data['aspects'])) {
 					foreach ($data['aspects'] as $aspect) $this->addAspect($aspect);
 				}
 
 				$this->clearVar('stunts');
-				if ($data['stunts'] && sizeof($data['stunts'])) {
+				if (!empty($data['stunts'])) {
 					foreach ($data['stunts'] as $stuntInfo) {
 						$this->addStunt($stuntInfo);
 					}
@@ -160,7 +165,7 @@
 				$this->setSkillPoints('available', $data['skillPoints']['available']);
 
 				$this->clearVar('skills');
-				if ($data['skills'] && sizeof($data['skills'])) {
+				if (!empty($data['skills'])) {
 					foreach ($data['skills'] as $skill) {
 						$this->addSkill($skill);
 					}
@@ -169,9 +174,7 @@
 				foreach ($this->stresses as $type => $stress) {
 					$this->setStressBoxes($type, $data['stressCap'][$type]);
 					for ($count = 0; $count <= $data['stressCap'][$type]; $count++)
-						if (isset($data['stresses'][$type][$count])) {
-							$this->setStress($type, $count, 1);
-						}
+						$this->setStress($type, $count, (int) isset($data['stresses'][$type][$count]));
 				}
 
 				$this->setConsequences($data['consequences']);
@@ -179,7 +182,7 @@
 				$this->setNotes($data['notes']);
 			}
 
-			parent::save($bypass);
+			parent::save(true);
 		}
 	}
 ?>

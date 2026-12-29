@@ -379,11 +379,16 @@
 		public function save($bypass = false) {
 			$data = $_POST;
 
-			if (!$bypass) {
+			if (!$bypass && $this->applyLegacyForm($data, isset(
+				$data['race'], $data['alignment'], $data['stats'], $data['saves'], $data['initiative']['misc'],
+				$data['hp'], $data['speed'], $data['ap'], $data['passiveSenses']['insight'],
+				$data['passiveSenses']['perception'], $data['weapons'], $data['armor'], $data['items']
+			))) {
 				$this->setName($data['name']);
 				$this->setRace($data['race']);
 				$this->setAlignment($data['alignment']);
-				foreach ($data['class'] as $key => $value) {
+				$data['classes'] = [];
+				foreach ($data['class'] ?? [] as $key => $value) {
 					if (strlen($value) && (int) $data['level'][$key] > 0) {
 						$data['classes'][$value] = $data['level'][$key];
 					}
@@ -401,9 +406,15 @@
 				$this->setInitiative('misc', $data['initiative']['misc']);
 				$this->setHP('total', $data['hp']);
 
-				$this->setAttackBonus('base', $data['attackBonus']['base']);
-				$this->setAttackBonus('misc', $data['attackBonus']['misc']['melee]'], 'melee');
-				$this->setAttackBonus('misc', $data['attackBonus']['misc']['ranged'], 'ranged');
+				$attack = $data['attackBonus'] ?? [];
+				if (isset($attack['base'])) {
+					$this->setAttackBonus('base', $attack['base']);
+				}
+				foreach (['melee', 'ranged'] as $type) {
+					if (isset($attack['misc'][$type])) {
+						$this->setAttackBonus('misc', $attack['misc'][$type], $type);
+					}
+				}
 				foreach ($data['speed'] as $key => $value) {
 					$this->setSpeed($key, $value);
 				}
@@ -412,19 +423,19 @@
 				$this->setPassiveSenses('perception', $data['passiveSenses']['perception']);
 
 				$this->clearVar('attacks');
-				foreach ($data['attacks'] as $attack) {
+				foreach ($data['attacks'] ?? [] as $attack) {
 					$this->addAttack($attack);
 				}
 
 				$this->clearVar('skills');
-				if ($data['skills'] && sizeof($data['skills'])) {
+				if (!empty($data['skills'])) {
 					foreach ($data['skills'] as $skillInfo) {
 						$this->addSkill($skillInfo);
 					}
 				}
 
 				$this->clearVar('feats');
-				if ($data['feats'] && sizeof($data['feats'])) {
+				if (!empty($data['feats'])) {
 					foreach ($data['feats'] as $featInfo) {
 						$this->addFeat($featInfo);
 					}

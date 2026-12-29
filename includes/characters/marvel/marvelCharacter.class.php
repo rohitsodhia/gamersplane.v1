@@ -278,7 +278,10 @@
 		public function save($bypass = false) {
 			$data = $_POST;
 
-			if (!$bypass) {
+			if (!$bypass && $this->applyLegacyForm($data, isset(
+				$data['superName'], $data['health'], $data['energy'], $data['unusedStones']['white'],
+				$data['unusedStones']['red'], $data['stats']
+			), 'normName')) {
 				$this->setName($data['normName']);
 				$this->setSuperName($data['superName']);
 				$this->setHealth($data['health']);
@@ -289,21 +292,21 @@
 				}
 
 				$this->clearVar('actions');
-				if ($data['actions'] && sizeof($data['actions'])) {
+				if (!empty($data['actions'])) {
 					foreach ($data['actions'] as $actionInfo) {
 						$this->addAction($actionInfo);
 					}
 				}
 
 				$this->clearVar('modifiers');
-				if ($data['modifiers'] && sizeof($data['modifiers'])) {
+				if (!empty($data['modifiers'])) {
 					foreach ($data['modifiers'] as $modifierInfo) {
 						$this->addModifier($modifierInfo);
 					}
 				}
 
 				$this->clearVar('challenges');
-				foreach ($data['challenges'] as $challenge) {
+				foreach ($data['challenges'] ?? [] as $challenge) {
 					$this->addChallenge($challenge);
 				}
 

@@ -10,6 +10,7 @@
 		protected $defenses = ['melee' => 0, 'ranged' => 0, 'soak' => 0];
 		protected $hp = ['maxStrain' => 0, 'currentStrain' => 0, 'maxWounds' => 0, 'currentWounds' => 0];
 		protected $weapons = [];
+		protected $items = '';
 		protected $skills = [];
 		protected $talents = [];
 		protected $motivations = '';
@@ -136,7 +137,7 @@
 <?	} ?>
 								</select></span>
 								<input type="text" name="skills[<?=$key?>][rank]" value="<?=$skillInfo['rank']?>" class="skill_rank shortNum lrBuffer">
-								<span class="skill_career shortNum lrBuffer alignCenter"><input type="checkbox" name="skills[<?=$key?>][career]"<?=$skillInfo['career']?' checked="checked"':''?>></span>
+								<span class="skill_career shortNum lrBuffer alignCenter"><input type="checkbox" name="skills[<?=$key?>][career]"<?=!empty($skillInfo['career'])?' checked="checked"':''?>></span>
 								<a href="" class="skill_remove sprite cross lrBuffer"></a>
 							</div>
 <?
@@ -160,7 +161,7 @@
 							<span class="skill_name medText"><?=$skill['name']?></span>
 							<span class="skill_stat alignCenter shortNum lrBuffer"><?=ucwords($skill['stat'])?></span>
 							<span class="skill_rank alignCenter shortNum lrBuffer"><?=$skill['rank']?></span>
-							<span class="skill_career alignCenter shortNum lrBuffer"><?=$skill['career']?'<div class="sprite check"></div>':''?></span>
+							<span class="skill_career alignCenter shortNum lrBuffer"><?=!empty($skill['career'])?'<div class="sprite check"></div>':''?></span>
 						</div>
 <?
 				}
@@ -361,7 +362,11 @@
 		public function save($bypass = false) {
 			$data = $_POST;
 
-			if (!$bypass) {
+			if (!$bypass && $this->applyLegacyForm($data, isset(
+				$data['species'], $data['career'], $data['specialization'], $data['xp']['total'],
+				$data['xp']['spent'], $data['stats'], $data['defenses'], $data['hp'], $data['items'],
+				$data['motivations'], $data['obligations']
+			))) {
 				$this->setName($data['name']);
 				$this->setSpecies($data['species']);
 				$this->setCareer($data['career']);

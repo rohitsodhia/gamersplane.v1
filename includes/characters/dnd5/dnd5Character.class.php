@@ -14,6 +14,7 @@
 		protected $hp = ['total' => 0, 'current' => 0, 'temp' => 0];
 		protected $deathSaves = ['success' => 0, 'failure' => 0];
 		protected $languages = '';
+		protected $weapons = [];
 		protected $skills = [
 			['name' => 'Acrobatics', 'stat' => 'dex'],
 			['name' => 'Animal Handling', 'stat' => 'wis'],
@@ -131,7 +132,7 @@
 			}
 ?>
 						<div class="skill clearfix">
-							<span class="shortNum alignCenter skill_prof"><input type="checkbox" name="skills[<?=$key?>][proficient]"<?=$skillInfo['proficient']?' checked="checked"':''?>></span>
+							<span class="shortNum alignCenter skill_prof"><input type="checkbox" name="skills[<?=$key?>][proficient]"<?=!empty($skillInfo['proficient'])?' checked="checked"':''?>></span>
 							<input type="text" name="skills[<?=$key?>][name]" value="<?=$skillInfo['name']?>" class="skill_name medText placeholder dontAdd" data-placeholder="Skill Name">
 							<span class="skill_stat"><select name="skills[<?=$key?>][stat]" class="abilitySelect" data-stat-hold="<?=$skillInfo['stat']?>" data-total-ele="skillTotal_<?=$key?>">
 <?				foreach (d20Character_consts::getStatNames() as $short => $stat) { ?>
@@ -157,9 +158,9 @@
 				foreach ($this->skills as $skill) {
 ?>
 					<div id="skill_<?=$skill['skillID']?>" class="skill tr clearfix">
-						<span class="shortNum alignCenter skill_prof"><?=$skill['proficient']?'<div class="sprite check"></div>':''?></span>
+						<span class="shortNum alignCenter skill_prof"><?=!empty($skill['proficient'])?'<div class="sprite check"></div>':''?></span>
 						<span class="skill_name medText"><?=mb_convert_case($skill['name'], MB_CASE_TITLE)?></span>
-						<span class="skill_stat"><?=showSign($this->getStatMod($skill['stat'], false) + ($skill['proficient']?$this->getProfBonus():0))?> (<?=ucwords($skill['stat'])?>)</span>
+						<span class="skill_stat"><?=showSign($this->getStatMod($skill['stat'], false) + (!empty($skill['proficient'])?$this->getProfBonus():0))?> (<?=ucwords($skill['stat'])?>)</span>
 					</div>
 <?
 				}
@@ -321,11 +322,16 @@
 		public function save($bypass = false) {
 			$data = $_POST;
 
-			if (!$bypass) {
+			if (!$bypass && $this->applyLegacyForm($data, isset(
+				$data['race'], $data['background'], $data['alignment'], $data['inspiration'], $data['profBonus'],
+				$data['stats'], $data['hp']['total'], $data['hp']['temp'], $data['hp']['current'], $data['ac'],
+				$data['initiative'], $data['speed'], $data['items']
+			))) {
 				$this->setName($data['name']);
 				$this->setRace($data['race']);
 				$this->setBackground($data['background']);
-				foreach ($data['class'] as $key => $value) {
+				$data['classes'] = [];
+				foreach ($data['class'] ?? [] as $key => $value) {
 					if (strlen($value) && (int) $data['level'][$key] > 0) {
 						$data['classes'][$value] = $data['level'][$key];
 					}
@@ -347,26 +353,26 @@
 				$this->setSpeed($data['speed']);
 
 				$this->clearVar('skills');
-				if ($data['skills'] && sizeof($data['skills'])) {
+				if (!empty($data['skills'])) {
 					foreach ($data['skills'] as $skillInfo) {
 						$this->addSkill($skillInfo);
 					}
 				}
 
 				$this->clearVar('feats');
-				if ($data['feats'] && sizeof($data['feats'])) {
+				if (!empty($data['feats'])) {
 					foreach ($data['feats'] as $featInfo) {
 						$this->addFeat($featInfo);
 					}
 				}
 
 				$this->clearVar('weapons');
-				foreach ($data['weapons'] as $weapon) {
+				foreach ($data['weapons'] ?? [] as $weapon) {
 					$this->addWeapon($weapon);
 				}
 
 				$this->clearVar('spells');
-				if ($data['spells'] && sizeof($data['spells'])) {
+				if (!empty($data['spells'])) {
 					foreach ($data['spells'] as $spellInfo) {
 						$this->addSpell($spellInfo);
 					}

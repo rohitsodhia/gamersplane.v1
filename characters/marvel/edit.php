@@ -62,5 +62,5 @@
 			
 			<div id="notes">
 				<h2 class="headerbar hbDark">Notes</h2>
-				<textarea name="notes" class="hbdMargined"><?=$challengeInfo['notes']?></textarea>
+				<textarea name="notes" class="hbdMargined"><?=$this->getNotes()?></textarea>
 			</div>

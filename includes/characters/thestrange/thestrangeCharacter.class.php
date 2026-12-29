@@ -28,10 +28,10 @@
 		protected $recovery = 0;
 		protected $recoveryTimes = array('action' => false, 'ten_min' => false, 'hour' => false, 'ten_hours' => false);
 		protected $armor = 0;
-		protected $attacks = null;
-		protected $skills = null;
-		protected $specialAbilities = null;
-		protected $cyphers = null;
+		protected $attacks = [];
+		protected $skills = [];
+		protected $specialAbilities = [];
+		protected $cyphers = [];
 		protected $possessions = '';
 
 		public function setDescriptor($descriptor) {
@@ -185,7 +185,7 @@
 		}
 
 		public function displayAttacks() {
-			if (sizeof($this->attacks)) { foreach ($this->attacks as $attack) {
+			if (!empty($this->attacks)) { foreach ($this->attacks as $attack) {
 ?>
 							<div class="attack tr">
 								<div class="name medText"><?=$attack['name']?></div>
@@ -218,7 +218,7 @@
 		}
 
 		public function showSkillsEdit() {
-			if (sizeof($this->skills)) { foreach ($this->skills as $key => $skill) {
+			if (!empty($this->skills)) { foreach ($this->skills as $key => $skill) {
 				$this->skillEditFormat($key + 1, $skill);
 			} } else $this->skillEditFormat();
 		}
@@ -256,7 +256,7 @@
 		}
 
 		public function showSpecialAbilitiesEdit() {
-			if (sizeof($this->specialAbilities)) { foreach ($this->specialAbilities as $key => $specialAbility) {
+			if (!empty($this->specialAbilities)) { foreach ($this->specialAbilities as $key => $specialAbility) {
 				$this->specialAbilityEditFormat($key + 1, $specialAbility);
 			} } else $this->specialAbilityEditFormat();
 		}
@@ -296,7 +296,7 @@
 		}
 
 		public function showCyphersEdit() {
-			if (sizeof($this->cyphers)) { foreach ($this->cyphers as $key => $cypher) {
+			if (!empty($this->cyphers)) { foreach ($this->cyphers as $key => $cypher) {
 				$this->cypherEditFormat($key + 1, $cypher);
 			} } else $this->cypherEditFormat();
 		}
@@ -327,7 +327,10 @@
 			$data = $_POST;
 			$system = $this::SYSTEM;
 
-			if (!isset($data['create']) && !$bypass) {
+			if (!$bypass && $this->applyLegacyForm($data, isset(
+				$data['descriptor'], $data['type'], $data['focus'], $data['tier'], $data['effort'], $data['xp'],
+				$data['stats'], $data['recovery'], $data['armor'], $data['possessions']
+			))) {
 				$this->setName($data['name']);
 				$this->setDescriptor($data['descriptor']);
 				$this->setType($data['type']);
@@ -347,19 +350,19 @@
 				$this->setArmor($data['armor']);
 
 				$this->clearVar('attacks');
-				if ($data['attacks'] && sizeof($data['attacks']))
-					foreach ($data['attacks'] as $attack) $this->addAttack($attack);
+				if (!empty($data['attacks']))
+					foreach ($data['attacks'] ?? [] as $attack) $this->addAttack($attack);
 
 				$this->clearVar('skills');
-				if ($data['skills'] && sizeof($data['skills']))
+				if (!empty($data['skills']))
 					foreach ($data['skills'] as $skillInfo) $this->addSkill($skillInfo);
 
 				$this->clearVar('specialAbilities');
-				if ($data['specialAbilities'] && sizeof($data['specialAbilities']))
+				if (!empty($data['specialAbilities']))
 					foreach ($data['specialAbilities'] as $specialAbilityInfo) $this->addSpecialAbility($specialAbilityInfo);
 
 				$this->clearVar('cyphers');
-				if ($data['cyphers'] && sizeof($data['cyphers']))
+				if (!empty($data['cyphers']))
 					foreach ($data['cyphers'] as $cypherInfo) $this->addCypher($cypherInfo);
 
 				$this->setPossessions($data['possessions']);
