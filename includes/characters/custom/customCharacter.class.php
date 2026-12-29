@@ -2,16 +2,19 @@
 	class customCharacter extends Character {
 		const SYSTEM = 'custom';
 
-		public function save($bypass = false) {
-			if (isset($_POST['character'])) {
-				$data = $_POST['character'];
-			} else {
-				$data = $_POST;
-			}
+		protected $name = '';
+		protected $notes = '';
 
+		public function save($bypass = false) {
 			if (!$bypass) {
-				$this->setName($data->name);
-				$this->setNotes($data->notes);
+				$data = (array) ($_POST['character'] ?? $_POST);
+				// Missing fields keep their loaded values. Empty strings clear them.
+				if (is_string($data['name'] ?? null)) {
+					$this->setName($data['name']);
+				}
+				if (is_string($data['notes'] ?? null)) {
+					$this->setNotes($data['notes']);
+				}
 			}
 
 			parent::save();
