@@ -9,7 +9,9 @@ $(function() {
 		$row.find('.skill_total_2').text(second === 'n/a' ? '' : '/' + showSign(base + statBonus[second]));
 	}
 
-	$('#skills').on('input change', '.skill_ranks, .skill_misc, .skill_stat select', updateSkill);
+	// The shared Add Skill handler focuses the new row after inserting it.
+	$('#skills').on('focusin', '.skill_name', updateSkill)
+		.on('input change', '.skill_ranks, .skill_misc, .skill_stat select', updateSkill);
 	$('.stat').on('blur', function () {
 		$('#skills .skill').each(updateSkill);
 	});
