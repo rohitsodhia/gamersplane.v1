@@ -29,6 +29,9 @@
 					if (SYSTEM == 'custom') {
 						$addJSFiles[] = 'characters/custom/sheet.js';
 					}
+					if (SYSTEM === 'spycraft2') {
+						$addJSFiles[] = 'characters/spycraft2/skills.js';
+					}
 					if (file_exists(FILEROOT . '/javascript/characters/' . SYSTEM . '/edit.js')) {
 						$addJSFiles[] = 'characters/' . SYSTEM . '/edit.js';
 					}
