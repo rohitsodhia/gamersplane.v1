@@ -162,7 +162,26 @@
 ?>
 						<div class="labelTR"><label class="shortNum alignCenter">Forte</label></div>
 <?
-				foreach ($this->focuses as $focusInfo) {
+				// Reserve saved IDs first so generated IDs cannot shadow a later row.
+				$ids = [];
+				$used = [];
+				foreach ($this->focuses as $index => $focusInfo) {
+					$id = $focusInfo['focusID'] ?? '';
+					if ((is_int($id) || is_string($id)) && $id !== '' && !preg_match('/\s/', $id) && !isset($used[$id])) {
+						$ids[$index] = $id;
+						$used[$id] = true;
+					}
+				}
+				foreach ($this->focuses as $index => $focusInfo) {
+					if (!isset($ids[$index])) {
+						$id = 'row_' . $index;
+						for ($suffix = 1; isset($used[$id]); $suffix++) {
+							$id = 'row_' . $index . '_' . $suffix;
+						}
+						$ids[$index] = $id;
+						$used[$id] = true;
+					}
+					$focusInfo['focusID'] = htmlspecialchars($ids[$index], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 ?>
 						<div id="focus_<?=$focusInfo['focusID']?>" class="focus tr clearfix">
 							<span class="shortNum alignCenter"><?=$focusInfo['forte']?'<div class="sprite check"></div>':''?></span>
